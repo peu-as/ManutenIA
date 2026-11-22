@@ -1,0 +1,4 @@
+modelo,f1_macro_cv,desvio_cv,acuracia_teste,f1_macro_teste,f1_falhas_teste
+TF-IDF + Naive Bayes,0.7904,0.0574,0.8361,0.8292,0.8615
+TF-IDF + Regressão logística,0.8226,0.048,0.918,0.9097,0.9529
+TF-IDF + XGBoost,0.4879,0.079,0.6393,0.6402,0.6753

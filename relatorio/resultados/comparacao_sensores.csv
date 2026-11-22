@@ -1,0 +1,6 @@
+modelo,f1_macro_cv,desvio_cv,acuracia_teste,f1_macro_teste,f1_falhas_teste
+Referência: sempre 'sem_falha',0.1967,0.0,0.967,0.1966,0.0
+Regressão logística (com escalonamento),0.6095,0.016,0.953,0.624,0.536
+XGBoost só com sensores originais,0.6553,0.0172,0.987,0.7226,0.6548
+XGBoost + características físicas,0.7346,0.0159,0.9913,0.7783,0.724
+XGBoost + características físicas + pesos,0.7669,0.0333,0.993,0.8093,0.7625

@@ -1,0 +1,212 @@
+relato,tipo_falha
+"Peça saiu com acabamento áspero e rebarbas, a fresa parece cega",desgaste_ferramenta
+"Acabamento superficial piorou ao longo do turno, marcas de trepidação na face usinada",desgaste_ferramenta
+"Aresta de corte da fresa lascada, cavaco saindo em pó em vez de fita",desgaste_ferramenta
+"Dimensão da peça fora da tolerância, ferramenta já passou de 200 minutos de uso",desgaste_ferramenta
+"Ruído agudo durante o corte e brilho excessivo na superfície, ferramenta gasta",desgaste_ferramenta
+"Rebarba grande nas bordas e esforço de corte aumentando aos poucos",desgaste_ferramenta
+"Inserto com desgaste de flanco visível, troca de ferramenta atrasada",desgaste_ferramenta
+"Cavaco azulado e peça com riscos, a ferramenta perdeu o fio",desgaste_ferramenta
+"Rugosidade acima do especificado em várias peças seguidas do mesmo lote",desgaste_ferramenta
+"Fresa quebrou no meio da operação depois de muitas horas sem substituição",desgaste_ferramenta
+"Medida variando entre peças e acabamento ruim, vida útil da ferramenta no limite",desgaste_ferramenta
+"Operador notou lascas na ponta da fresa e marcas de vibração na peça",desgaste_ferramenta
+"Furos com diâmetro menor que o nominal, broca desgastada",desgaste_ferramenta
+"Superfície com aspecto rasgado, ferramenta sem afiação",desgaste_ferramenta
+"Muitas peças refugadas por acabamento, contador de uso da ferramenta muito alto",desgaste_ferramenta
+"Som diferente no corte e fumaça leve, gume da fresa arredondado",desgaste_ferramenta
+"Cavaco curto e quebradiço, ferramenta perdeu capacidade de corte",desgaste_ferramenta
+"Troca de inserto necessária, desgaste de cratera observado na inspeção",desgaste_ferramenta
+"Rebarbas aparecendo só no final do turno, ferramenta usada desde a manhã",desgaste_ferramenta
+"Peças com sobremedida e marcas na parede, fresa de topo gasta",desgaste_ferramenta
+"Aquecimento excessivo na região de corte, fluido de refrigeração com vazão baixa",dissipacao_calor
+"Temperatura do processo muito próxima da temperatura ambiente e máquina parou por calor",dissipacao_calor
+"Ventilador do painel parado, motor do eixo árvore esquentando demais",dissipacao_calor
+"Trocador de calor sujo, alarme de superaquecimento na rotação baixa",dissipacao_calor
+"Filtro de ar entupido, a máquina não consegue resfriar o processo",dissipacao_calor
+"Sala muito quente hoje e o processo travou com alarme térmico",dissipacao_calor
+"Bomba de refrigerante com pouca pressão, peça saindo quente ao toque",dissipacao_calor
+"Diferença de temperatura entre ar e processo caiu muito, alarme de dissipação",dissipacao_calor
+"Rotação baixa por muito tempo e o sistema de arrefecimento não deu conta",dissipacao_calor
+"Aletas do motor cobertas de poeira, aquecimento acima do normal",dissipacao_calor
+"Nível do fluido de corte baixo, vapor saindo da zona de usinagem",dissipacao_calor
+"Ar condicionado da célula desligado, máquina parou por temperatura",dissipacao_calor
+"Radiador do sistema hidráulico obstruído e óleo muito quente",dissipacao_calor
+"Termostato acusando calor excessivo durante operação lenta",dissipacao_calor
+"Mangueira de refrigeração dobrada, sem fluxo de fluido na ferramenta",dissipacao_calor
+"Máquina desligou sozinha por proteção térmica no início da tarde",dissipacao_calor
+"Ventoinha do eixo com ruído e girando devagar, temperatura subindo",dissipacao_calor
+"Calor acumulado no cabeçote, refrigeração insuficiente para o ciclo",dissipacao_calor
+"Concentração do fluido errada, perdeu capacidade de troca térmica",dissipacao_calor
+"Alarme de temperatura alta repetido em rotação reduzida",dissipacao_calor
+"Disjuntor do motor desarmou durante o corte pesado",falha_potencia
+"Inversor de frequência acusou falha de potência e o eixo parou",falha_potencia
+"Motor do eixo árvore perdeu força quando aumentamos o avanço",falha_potencia
+"Potência requerida passou do limite do acionamento e a máquina parou",falha_potencia
+"Queda de tensão na rede e o spindle não manteve a rotação",falha_potencia
+"Rotação alta com torque baixo e o acionamento entrou em falha",falha_potencia
+"Corrente do motor muito alta, proteção elétrica atuou",falha_potencia
+"Eixo travou por falta de potência no início do desbaste",falha_potencia
+"Motor elétrico com cheiro de queimado depois de pico de carga",falha_potencia
+"Inversor reiniciando sozinho em cortes com rotação muito alta",falha_potencia
+"Fusível do circuito de potência queimou durante a usinagem",falha_potencia
+"Spindle não atinge a rotação programada, falta potência",falha_potencia
+"Alarme de sobrecorrente no drive principal",falha_potencia
+"Potência fora da faixa de operação, motor desligado pelo controle",falha_potencia
+"Cabos de alimentação do motor aquecidos e conexão frouxa no borne",falha_potencia
+"Rotação caiu de repente e o painel mostrou erro no acionamento",falha_potencia
+"Motor parou com potência baixa demais para o material duro",falha_potencia
+"Contator do motor principal falhou e a máquina não liga o eixo",falha_potencia
+"Oscilação na alimentação elétrica derrubou o acionamento do eixo",falha_potencia
+"Drive do motor acusou subtensão no barramento",falha_potencia
+"Esforço de corte excessivo com ferramenta já gasta, máquina travou por sobrecarga",sobrecarga
+"Torque muito alto ao usinar aço duro, proteção de sobrecarga atuou",sobrecarga
+"Profundidade de corte exagerada, eixo forçou e parou",sobrecarga
+"Ferramenta gasta combinada com torque elevado causou parada por esforço",sobrecarga
+"Avanço programado alto demais para o material, sobrecarga mecânica",sobrecarga
+"Peça presa de forma errada gerou esforço anormal no eixo",sobrecarga
+"Fixação da peça cedeu e a ferramenta enroscou, sobrecarga no motor",sobrecarga
+"Torque no limite durante o desbaste com fresa no fim da vida útil",sobrecarga
+"Engrenagem do cabeçote com esforço anormal e parada de emergência",sobrecarga
+"Material mais duro que o especificado, máquina parou por esforço excessivo",sobrecarga
+"Cavaco acumulado no canal da fresa aumentou o esforço até travar",sobrecarga
+"Corte em cheio com ferramenta desgastada, limite de carga ultrapassado",sobrecarga
+"Rolamento do eixo forçado por carga radial muito alta",sobrecarga
+"Torque subiu de repente quando a ferramenta tocou a morsa",sobrecarga
+"Programa CNC com passe muito profundo causou sobrecarga do eixo",sobrecarga
+"Esforço excessivo na usinagem de peça de baixa rigidez, máquina parou",sobrecarga
+"Ferramenta travou no material e o eixo parou por excesso de torque",sobrecarga
+"Carga mecânica acima do permitido em produto de qualidade baixa",sobrecarga
+"Acoplamento do motor patinou após esforço muito alto",sobrecarga
+"Desgaste da fresa somado a torque alto levou à parada por sobrecarga",sobrecarga
+"Inspeção de rotina sem anomalias, máquina operando normalmente",sem_falha
+"Troca preventiva de fluido realizada, tudo funcionando bem",sem_falha
+"Lubrificação das guias feita conforme o plano, sem ruídos",sem_falha
+"Peças dentro da tolerância durante todo o turno",sem_falha
+"Temperatura e rotação estáveis, nenhuma observação",sem_falha
+"Limpeza da máquina concluída, operação normal",sem_falha
+"Ferramenta nova instalada e primeiras peças aprovadas",sem_falha
+"Acabamento dentro do especificado e sem vibração",sem_falha
+"Checklist diário completo, nenhum alarme registrado",sem_falha
+"Máquina funcionou o turno inteiro sem paradas",sem_falha
+"Calibração do apalpador feita, medidas conferidas e corretas",sem_falha
+"Nível de óleo e refrigerante adequados, sem vazamentos",sem_falha
+"Produção do lote finalizada sem refugo",sem_falha
+"Ruído normal do eixo e consumo de energia dentro do esperado",sem_falha
+"Ajuste de setup concluído, primeira peça aprovada pela qualidade",sem_falha
+"Filtros trocados na preventiva e ventilação funcionando bem",sem_falha
+"Operação estável, nenhum problema relatado pelo operador",sem_falha
+"Verificação elétrica sem pendências, conexões firmes",sem_falha
+"Usinagem do lote concluída no tempo previsto sem ocorrências",sem_falha
+"Inspeção visual da ferramenta sem desgaste aparente",sem_falha
+"Peça saiu com acabamento áspero e rebarbas, a fresa parece cega",desgaste_ferramenta
+"Disjuntor do motor desarmou durante o corte pesado",falha_potencia
+"Inspeção de rotina sem anomalias, máquina operando normalmente",sem_falha
+"",dissipacao_calor
+"   ",sobrecarga
+"Vibração estranha no cabeçote, verificar depois",
+"Rugosidade alta e marcas na peça, inserto gasto",Desgaste da Ferramenta
+"Torque elevado e parada por esforço no desbaste pesado",SOBRECARGA
+"Alarme térmico em rotação baixa, fluido quente",Dissipação de Calor
+"Máquina parou durante o corte",falha_potencia
+"Máquina parou durante o corte",sobrecarga
+"Fresa com gume arredondado deixando marcas espelhadas na peça",desgaste_ferramenta
+"Tempo de uso da ferramenta acima do recomendado e acabamento piorando",desgaste_ferramenta
+"Diâmetro do rasgo saindo menor, ferramenta perdeu medida",desgaste_ferramenta
+"Rebarba persistente mesmo após ajuste do avanço, inserto gasto",desgaste_ferramenta
+"Vibração leve no corte e cavaco irregular, hora de trocar a fresa",desgaste_ferramenta
+"Lascamento no canto do inserto observado na troca de turno",desgaste_ferramenta
+"Riscos profundos na superfície usinada, ferramenta sem corte",desgaste_ferramenta
+"Inspeção mostrou desgaste de flanco acima do limite na fresa de facear",desgaste_ferramenta
+"Operador relata que a ferramenta está empastando material na aresta",desgaste_ferramenta
+"Acabamento fosco e rugoso nas últimas peças do lote",desgaste_ferramenta
+"Broca fazendo furo ovalizado, ponta gasta",desgaste_ferramenta
+"Ferramenta com aresta postiça e marcas na face, perda de fio",desgaste_ferramenta
+"Peças reprovadas no controle dimensional, compensação de raio no limite",desgaste_ferramenta
+"Som rascante ao entrar no material, fresa muito usada",desgaste_ferramenta
+"Cavaco saindo escuro e fino demais, inserto desgastado",desgaste_ferramenta
+"Rosca com filete mal formado, macho gasto",desgaste_ferramenta
+"Vida útil programada da ferramenta estourada sem troca",desgaste_ferramenta
+"Marcas de batida na parede da cavidade, fresa com dente quebrado",desgaste_ferramenta
+"Planicidade fora do especificado, cabeçote de facear com insertos gastos",desgaste_ferramenta
+"Rebarba na saída do furo aumentando a cada peça",desgaste_ferramenta
+"Ventilação da carenagem obstruída por cavaco, motor quente",dissipacao_calor
+"Chiller da máquina com defeito, fluido saindo morno",dissipacao_calor
+"Temperatura ambiente alta e operação em baixa rotação causaram alarme térmico",dissipacao_calor
+"Óleo do cabeçote superaquecido após ciclo longo em rotação reduzida",dissipacao_calor
+"Bico de refrigeração entupido, ferramenta trabalhando a seco",dissipacao_calor
+"Sensor de temperatura do processo marcando valor alto e máquina parou",dissipacao_calor
+"Portas do gabinete abertas e calor entrando, refrigeração não acompanha",dissipacao_calor
+"Bomba de fluido de corte fazendo barulho e vazão fraca, peça quente",dissipacao_calor
+"Pouca diferença entre temperatura do ar e do processo, troca térmica ruim",dissipacao_calor
+"Motor do eixo desligou por temperatura depois do almoço, sala abafada",dissipacao_calor
+"Filtro do tanque de refrigerante saturado, circulação insuficiente",dissipacao_calor
+"Aquecimento no mancal do eixo com rotação baixa por longo período",dissipacao_calor
+"Exaustor da célula queimado, ar quente parado em volta da máquina",dissipacao_calor
+"Proteção térmica atuou durante acabamento lento",dissipacao_calor
+"Fluido de corte evaporando rápido e cheiro de queimado na zona de corte",dissipacao_calor
+"Serpentina do trocador incrustada, perda de eficiência térmica",dissipacao_calor
+"Alarme de superaquecimento repetido nos dias mais quentes",dissipacao_calor
+"Peça dilatou com o calor e o processo parou por temperatura",dissipacao_calor
+"Ventoinha do motor travada por sujeira, aquecimento rápido",dissipacao_calor
+"Sistema de arrefecimento sem fluido suficiente após vazamento",dissipacao_calor
+"Inversor desarmou ao acelerar o eixo para rotação máxima",falha_potencia
+"Potência consumida acima do nominal do motor no desbaste pesado",falha_potencia
+"Falha de fase na alimentação e o motor perdeu torque",falha_potencia
+"Eixo em rotação muito alta com carga leve e o drive entrou em erro",falha_potencia
+"Relé térmico do motor principal atuou durante usinagem",falha_potencia
+"Capacitor do inversor estufado, acionamento instável",falha_potencia
+"Motor não sustentou a potência pedida no corte em aço temperado",falha_potencia
+"Variação de rede derrubou o acionamento várias vezes no turno",falha_potencia
+"Encoder do motor com falha e o drive bloqueou a potência",falha_potencia
+"Disjuntor geral caiu quando o eixo partiu com carga",falha_potencia
+"Alarme de potência fora da faixa no painel do CNC",falha_potencia
+"Motor girando muito rápido sem força e o controle cortou a alimentação",falha_potencia
+"Resistência de frenagem queimada, inversor em falha",falha_potencia
+"Corrente oscilando no motor principal e parada por proteção",falha_potencia
+"Rotação despencou no corte e apareceu erro de potência",falha_potencia
+"Barramento CC com tensão alta e drive desligou o eixo",falha_potencia
+"Conector de potência oxidado causando quedas no acionamento",falha_potencia
+"Pico de potência na entrada da ferramenta derrubou o motor",falha_potencia
+"Motor elétrico com isolamento ruim, proteção atuou",falha_potencia
+"Acionamento não entrega potência suficiente na rotação mínima",falha_potencia
+"Torque alto e ferramenta no fim da vida, eixo parou por esforço",sobrecarga
+"Largura de corte maior que o programado, máquina travou",sobrecarga
+"Peça com sobremetal grande e a fresa travou no primeiro passe",sobrecarga
+"Esforço excessivo no fuso da mesa e parada de segurança",sobrecarga
+"Ferramenta muito gasta exigindo torque acima do limite da máquina",sobrecarga
+"Choque da ferramenta com o grampo de fixação, sobrecarga no eixo",sobrecarga
+"Corte interrompido em material duro gerou picos de torque e parada",sobrecarga
+"Máquina parou por carga excessiva no motor do eixo árvore",sobrecarga
+"Avanço por dente alto demais e o eixo forçou até parar",sobrecarga
+"Torque no limite da proteção durante o rebaixo profundo",sobrecarga
+"Ferramenta longa e esforço grande provocaram parada por sobrecarga",sobrecarga
+"Produto de baixa qualidade exigiu esforço maior e a máquina parou",sobrecarga
+"Cavaco preso entre ferramenta e peça aumentou a carga até travar",sobrecarga
+"Esforço anormal no cabeçote com ferramenta desgastada",sobrecarga
+"Parada por sobrecarga logo após aumentar a profundidade de corte",sobrecarga
+"Torque subiu de forma contínua até a proteção mecânica atuar",sobrecarga
+"Fresa enterrou no material e o eixo travou por esforço",sobrecarga
+"Desbaste com ferramenta no limite de uso e carga acima do permitido",sobrecarga
+"Alarme de sobrecarga mecânica no eixo durante o desbaste",sobrecarga
+"Esforço muito alto na usinagem de aço inox e parada da máquina",sobrecarga
+"Teste de ruído do eixo dentro do padrão, nada a relatar",sem_falha
+"Troca de ferramenta preventiva feita no horário previsto",sem_falha
+"Máquina limpa e lubrificada, operação seguindo normalmente",sem_falha
+"Primeiras peças do turno aprovadas na inspeção",sem_falha
+"Nenhum alarme no painel durante todo o dia",sem_falha
+"Temperatura do processo estável e dentro do normal",sem_falha
+"Verificação semanal concluída sem pendências",sem_falha
+"Ciclo de usinagem rodou conforme o programa sem interrupções",sem_falha
+"Medições conferidas e todas dentro da tolerância",sem_falha
+"Fluido de corte com concentração correta e boa vazão",sem_falha
+"Consumo de energia do motor dentro do histórico",sem_falha
+"Operador sem observações ao fim do turno",sem_falha
+"Preventiva elétrica realizada, tudo em ordem",sem_falha
+"Lote entregue no prazo e sem retrabalho",sem_falha
+"Acabamento das peças excelente e sem rebarbas",sem_falha
+"Ventilação e exaustão funcionando normalmente",sem_falha
+"Ajustes de folga da mesa conferidos e corretos",sem_falha
+"Máquina operando em regime normal desde a manutenção",sem_falha
+"Inspeção do eixo árvore sem folgas ou ruídos",sem_falha
+"Rotina de produção normal, sem paradas não programadas",sem_falha

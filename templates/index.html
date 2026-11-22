@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ManutenIA</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topo">
+  <div class="conteudo topo-linha">
+    <a class="marca" href="/">
+      <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm9 4.6v-2.2l-2.3-.5a7 7 0 0 0-.7-1.7l1.3-2-1.6-1.6-2 1.3a7 7 0 0 0-1.7-.7L13.1 3h-2.2l-.5 2.3a7 7 0 0 0-1.7.7l-2-1.3-1.6 1.6 1.3 2a7 7 0 0 0-.7 1.7L3 10.9v2.2l2.3.5c.2.6.4 1.2.7 1.7l-1.3 2 1.6 1.6 2-1.3c.5.3 1.1.5 1.7.7l.5 2.3h2.2l.5-2.3a7 7 0 0 0 1.7-.7l2 1.3 1.6-1.6-1.3-2c.3-.5.5-1.1.7-1.7l2.3-.5Z"/></svg>
+      <span>
+        <strong>ManutenIA</strong>
+        <small>Diagnóstico de falhas em fresadora com inteligência artificial</small>
+      </span>
+    </a>
+    <nav><a href="/" aria-current="page">Classificar</a><a href="/metricas">Métricas</a><a href="/docs">API</a></nav>
+  </div>
+</header>
+
+<main class="conteudo">
+  {% if not modelo_ok %}
+  <div class="aviso erro">
+    Os modelos não foram encontrados. No terminal, execute
+    <code>python -m services.salvar_modelos</code> e reinicie o servidor.
+  </div>
+  {% endif %}
+
+  <!-- Como funciona: três passos para quem abre o app pela primeira vez -->
+  <ol class="passos" aria-label="Como funciona">
+    <li><span class="numero">1</span><div><strong>Informe os dados</strong><p>Leituras dos sensores da máquina, o relato do operador, ou os dois.</p></div></li>
+    <li><span class="numero">2</span><div><strong>A IA analisa</strong><p>Dois modelos treinados com 10.000 leituras estimam a chance de cada falha.</p></div></li>
+    <li><span class="numero">3</span><div><strong>Veja o diagnóstico</strong><p>A falha mais provável, a confiança do modelo e a ação de manutenção sugerida.</p></div></li>
+  </ol>
+
+  <!-- Um único formulário: cada botão envia para uma rota diferente (formaction). -->
+  <form method="post" action="/prever/sensores" id="form-principal">
+    <div class="grade">
+      <section class="cartao">
+        <h2 class="titulo-secao"><span class="icone" aria-hidden="true">📟</span>Leitura dos sensores</h2>
+        <p class="intro">Valores medidos na fresadora no momento da análise. Cada campo explica o que é medido e mostra onde o valor está em relação aos dados de treino.</p>
+        <div class="exemplos">
+          <span>Preencher com um exemplo:</span>
+          {% for nome, leitura in exemplos.items() %}
+          <button type="button" class="chip" data-valores='{{ leitura | tojson }}'>{{ nome }}</button>
+          {% endfor %}
+        </div>
+
+        <fieldset class="qualidade">
+          <legend>Qualidade do produto <span class="unidade">L · M · H</span></legend>
+          <p class="explica">Variante da peça usinada. Peças de qualidade maior toleram um pouco mais de esforço antes da sobrecarga.</p>
+          <div class="segmentado">
+            {% for q, rotulo in [("L", "Baixa"), ("M", "Média"), ("H", "Alta")] %}
+            <label><input type="radio" name="qualidade" value="{{ q }}" {% if (valores.qualidade or 'M')|upper == q %}checked{% endif %}><span><b>{{ q }}</b> {{ rotulo }}</span></label>
+            {% endfor %}
+          </div>
+        </fieldset>
+
+        <div class="campos">
+          {% for s in guia_sensores %}
+          <div class="campo" data-campo="{{ s.campo }}" data-min="{{ s.tipico[0] }}" data-max="{{ s.tipico[1] }}" {% if s.kelvin %}data-kelvin{% endif %}>
+            <label for="c-{{ s.campo }}">{{ s.nome }} <span class="unidade">{{ s.unidade }}</span></label>
+            <p class="explica">{{ s.explicacao }}</p>
+            <div class="com-unidade">
+              <input id="c-{{ s.campo }}" name="{{ s.campo }}" inputmode="decimal" autocomplete="off"
+                     value="{{ valores[s.campo] }}" placeholder="{{ s.tipico[0] }} a {{ s.tipico[1] }}">
+              <span aria-hidden="true">{{ s.unidade }}</span>
+            </div>
+            <div class="regua" aria-hidden="true"><span class="ponto"></span></div>
+            <p class="faixa"><span>Treino: {{ '{:,}'.format(s.tipico[0]).replace(',', '.') }} a {{ '{:,}'.format(s.tipico[1]).replace(',', '.') }} {{ s.unidade }}</span><span class="leitura"></span></p>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="calculadas" aria-live="polite">
+          <h3>O que o modelo calcula a partir desses valores</h3>
+          <p class="explica">Três grandezas físicas criadas pela equipe, as mais importantes para o modelo. Os limites são as regras de falha do dataset AI4I 2020, mostrados só como referência: quem decide é o modelo.</p>
+          <div class="indicadores">
+            <div class="indicador" id="ind-potencia"><span class="nome">Potência no eixo</span><strong>—</strong><small>normal entre 3,5 e 9 kW</small></div>
+            <div class="indicador" id="ind-delta"><span class="nome">ΔT processo − ar</span><strong>—</strong><small>alerta abaixo de 8,6 K com rotação &lt; 1.380 rpm</small></div>
+            <div class="indicador" id="ind-esforco"><span class="nome">Uso × torque</span><strong>—</strong><small>limite <span class="limite">12.000</span> min·N·m</small></div>
+          </div>
+        </div>
+
+        <button type="submit" class="principal" formaction="/prever/sensores">Classificar pelos sensores</button>
+      </section>
+
+      <section class="cartao coluna-relato">
+        <h2 class="titulo-secao"><span class="icone" aria-hidden="true">💬</span>Relato do operador</h2>
+        <p class="intro">Descreva com suas palavras o que foi visto, ouvido ou sentido na máquina. Um segundo modelo lê o texto e procura palavras ligadas a cada falha.</p>
+        <div class="exemplos">
+          <span>Exemplos:</span>
+          {% for nome, texto in exemplos_relato.items() %}
+          <button type="button" class="chip" data-relato="{{ texto }}">{{ nome }}</button>
+          {% endfor %}
+        </div>
+        <label for="relato">Descreva o problema observado</label>
+        <textarea id="relato" name="relato" rows="6" maxlength="{{ max_relato }}"
+                  placeholder="Ex.: o motor desarmou quando aumentei a rotação">{{ relato }}</textarea>
+        <p class="dica contador"><span>Use apenas textos fictícios.</span><span><span id="contagem">{{ relato|length }}</span>/{{ max_relato }}</span></p>
+        <button type="submit" class="principal" formaction="/prever/relato">Classificar pelo relato</button>
+
+        <div class="separador"><span>ou use as duas fontes juntas</span></div>
+        <button type="submit" class="secundario" formaction="/prever/combinado">Combinar sensores + relato</button>
+        <div class="mistura" aria-hidden="true"><span class="s">Sensores 60%</span><span class="r">Relato 40%</span></div>
+        <p class="dica">Os sensores pesam mais porque esse modelo foi melhor no teste. Se as duas fontes discordarem, a tela mostra o resultado de cada uma.</p>
+      </section>
+    </div>
+  </form>
+
+  <!-- Resultado -->
+  <section id="resultado">
+    {% if erro %}
+    <div class="aviso erro" role="alert"><strong>Não foi possível classificar.</strong> {{ erro }}</div>
+    {% elif resultado %}
+    {% set guia = guia_falhas | selectattr('classe', 'equalto', resultado.classe) | first %}
+    {% set pct = (resultado.confianca * 100) | round | int %}
+    {% if pct >= 80 %}{% set nivel = 'alta' %}{% elif pct >= 50 %}{% set nivel = 'moderada' %}{% else %}{% set nivel = 'baixa' %}{% endif %}
+    <div class="cartao resultado cor-{{ resultado.classe }}">
+      <p class="origem">
+        {% if origem == 'relato' %}Resultado pelo relato
+        {% elif origem == 'combinado' %}Resultado combinado: sensores + relato
+        {% else %}Resultado pelo conjunto de sensores{% endif %}
+      </p>
+      <div class="diagnostico">
+        <div class="medidor" style="--p: {{ pct }}" role="img" aria-label="Confiança de {{ pct }}%">
+          <div><strong>{{ pct }}%</strong><span>confiança</span></div>
+        </div>
+        <div class="diagnostico-texto">
+          <h2>{% if guia %}<span class="sigla">{{ guia.sigla }}</span>{% endif %}{{ resultado.nome }}</h2>
+          {% if guia %}<p class="o-que-e">{{ guia.o_que_e }}</p>{% endif %}
+          <p class="confianca">Confiança do classificador: <strong>{{ pct }}%</strong>
+            <span class="nivel nivel-{{ nivel }}">{{ nivel }}</span></p>
+          <p class="dica">
+            {% if nivel == 'alta' %}O modelo está bem seguro desta resposta.
+            {% elif nivel == 'moderada' %}Há outra opção com chance razoável: confira as barras abaixo.
+            {% else %}O modelo está em dúvida. Inspecione a máquina antes de decidir.{% endif %}
+          </p>
+        </div>
+      </div>
+
+      {% if origem == 'combinado' %}
+      <div class="fontes {{ 'concordam' if resultado.concordam else 'discordam' }}">
+        <div class="fonte cor-{{ resultado.sensores.classe }}"><span>📟 <strong>Sensores:</strong></span> <i class="bolinha"></i>{{ resultado.sensores.nome }} <b>{{ '%.0f' % (resultado.sensores.confianca * 100) }}%</b></div>
+        <div class="fonte cor-{{ resultado.relato.classe }}"><span>💬 <strong>Relato:</strong></span> <i class="bolinha"></i>{{ resultado.relato.nome }} <b>{{ '%.0f' % (resultado.relato.confianca * 100) }}%</b></div>
+        <p>{% if resultado.concordam %}✔ As duas fontes concordam.{% else %}⚠ <strong>As fontes discordam:</strong> vale inspecionar a máquina antes de decidir.{% endif %}</p>
+      </div>
+      {% endif %}
+
+      <div class="acao"><span aria-hidden="true">🔧</span><div><strong>Ação sugerida</strong><p>{{ resultado.acao_sugerida }}</p></div></div>
+
+      <h3>Chance de cada opção, segundo o modelo</h3>
+      <ul class="barras">
+        {% for classe, p in resultado.probabilidades.items() | sort(attribute='1', reverse=True) %}
+        <li class="cor-{{ classe }} {{ 'destaque' if classe == resultado.classe }}">
+          <span class="rotulo"><i class="bolinha"></i>{{ nomes.get(classe, classe) }}</span>
+          <span class="trilho"><span class="barra" style="width: {{ '%.1f' % (p * 100) }}%"></span></span>
+          <span class="valor">{{ '%.0f' % (p * 100) }}%</span>
+        </li>
+        {% endfor %}
+      </ul>
+      <p class="dica">As porcentagens somam 100% e mostram o quanto o modelo acredita em cada opção. Não são a probabilidade real de a máquina falhar.</p>
+    </div>
+    {% endif %}
+  </section>
+
+  <!-- Legenda das falhas -->
+  <section class="cartao" id="legenda">
+    <h2 class="titulo-secao"><span class="icone" aria-hidden="true">📖</span>Que falhas o ManutenIA reconhece?</h2>
+    <p class="intro">As cinco situações abaixo vêm do dataset AI4I 2020, que simula uma fresadora real. A sigla é o nome original da falha em inglês.</p>
+    <div class="legenda">
+      {% for f in guia_falhas %}
+      <article class="falha-item cor-{{ f.classe }}">
+        <header><span class="sigla">{{ f.sigla }}</span><h3>{{ f.nome }}</h3></header>
+        <p>{{ f.o_que_e }}</p>
+        <dl>
+          <dt>Sinal nos sensores</dt><dd>{{ f.sinal }}</dd>
+          <dt>O que fazer</dt><dd>{{ f.acao }}</dd>
+        </dl>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- Lote -->
+  <section class="cartao">
+    <h2 class="titulo-secao"><span class="icone" aria-hidden="true">📁</span>Previsão em lote</h2>
+    <p>Envie um CSV com várias leituras (uma máquina por linha) e baixe o mesmo arquivo com a falha prevista em cada linha.
+       Colunas obrigatórias: <code>qualidade, temp_ar_k, temp_processo_k, rotacao_rpm, torque_nm, desgaste_min</code>.
+       Linhas com erro não param o lote: recebem a mensagem na coluna <code>erro</code>.</p>
+    <form method="post" action="/prever/lote" enctype="multipart/form-data" class="lote">
+      <input type="file" name="arquivo" accept=".csv,text/csv" required>
+      <button type="submit" class="secundario">Enviar e baixar resultado</button>
+    </form>
+    <p class="dica"><a href="/exemplo_lote.csv">Baixar CSV de exemplo</a> (11 máquinas, uma com leitura inválida de propósito).</p>
+  </section>
+
+  <!-- Histórico -->
+  <section class="cartao">
+    <h2 class="titulo-secao"><span class="icone" aria-hidden="true">🕘</span>Últimas classificações</h2>
+    {% if historico %}
+    <div class="tabela-rolagem">
+      <table class="historico">
+        <thead><tr><th>Data e hora</th><th>Origem</th><th>Entrada</th><th>Resultado</th><th class="num">Confiança</th></tr></thead>
+        <tbody>
+        {% for h in historico %}
+          <tr>
+            <td class="data">{{ h.data_hora.replace('T', ' ') }}</td>
+            <td><span class="etiqueta">{{ h.origem }}</span></td>
+            <td class="entrada">{{ h.entrada }}</td>
+            <td class="cor-{{ h.classe }}">{% if h.classe != 'lote' %}<i class="bolinha"></i>{{ h.nome }}{% else %}arquivo processado{% endif %}</td>
+            <td class="num">{{ ('%.0f' % (h.confianca|float * 100)) ~ '%' if h.confianca else '—' }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="dica">Nenhuma classificação ainda.</p>
+    {% endif %}
+  </section>
+</main>
+
+<footer class="conteudo rodape">
+  <div>
+    <p><strong>Abrir no celular</strong> (mesma rede Wi-Fi): {{ endereco_rede }}</p>
+    <p>Projeto acadêmico · PPEM · DMEC/UFS · Dados de sensores: AI4I 2020 (UCI)</p>
+  </div>
+  <img src="/static/qrcode.png" alt="QR Code para abrir o ManutenIA no celular" width="120" height="120">
+</footer>
+
+<script>
+(function () {
+  var form = document.getElementById('form-principal');
+
+  function numero(campo) {
+    var el = form.elements[campo];
+    if (!el) return NaN;
+    var texto = String(el.value).trim().replace(',', '.');
+    return texto === '' ? NaN : Number(texto);
+  }
+  function formatar(v, casas) {
+    return v.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
+  }
+
+  // Régua de cada sensor: mostra onde o valor está dentro da faixa vista no treino.
+  function atualizarRegua(caixa) {
+    var v = numero(caixa.dataset.campo);
+    var min = Number(caixa.dataset.min), max = Number(caixa.dataset.max);
+    var ponto = caixa.querySelector('.ponto'), leitura = caixa.querySelector('.leitura');
+    caixa.classList.remove('fora', 'vazio');
+    if (isNaN(v)) { caixa.classList.add('vazio'); leitura.textContent = ''; return; }
+    ponto.style.left = (Math.max(0, Math.min(1, (v - min) / (max - min))) * 100) + '%';
+    var textos = [];
+    if (caixa.hasAttribute('data-kelvin')) textos.push('≈ ' + formatar(v - 273.15, 1) + ' °C');
+    if (v < min || v > max) { caixa.classList.add('fora'); textos.push('fora da faixa do treino'); }
+    leitura.textContent = textos.join(' · ');
+  }
+
+  // Grandezas físicas calculadas (as mesmas de services/caracteristicas.py).
+  function indicador(id, valor, texto, alerta) {
+    var el = document.getElementById(id);
+    el.querySelector('strong').textContent = isNaN(valor) ? '—' : texto;
+    el.classList.toggle('alerta', !isNaN(valor) && !!alerta);
+  }
+  function atualizarCalculadas() {
+    var t = numero('torque_nm'), n = numero('rotacao_rpm');
+    var ar = numero('temp_ar_k'), proc = numero('temp_processo_k'), uso = numero('desgaste_min');
+    var q = String(form.elements['qualidade'].value || 'M').toUpperCase();
+    var limite = { L: 11000, M: 12000, H: 13000 }[q] || 12000;
+    document.querySelector('#ind-esforco .limite').textContent = formatar(limite, 0);
+
+    var p = t * n * 2 * Math.PI / 60 / 1000;
+    indicador('ind-potencia', p, formatar(p, 2) + ' kW', p < 3.5 || p > 9);
+    var dt = proc - ar;
+    indicador('ind-delta', dt, formatar(dt, 1) + ' K', dt < 8.6 && n < 1380);
+    var esf = uso * t;
+    indicador('ind-esforco', esf, formatar(esf, 0) + ' min·N·m', esf > limite);
+  }
+
+  function atualizarTudo() {
+    document.querySelectorAll('.campo').forEach(atualizarRegua);
+    atualizarCalculadas();
+  }
+  form.addEventListener('input', atualizarTudo);
+  form.addEventListener('change', atualizarTudo);
+
+  // Contador de caracteres do relato.
+  var relato = form.elements['relato'], contagem = document.getElementById('contagem');
+  function contar() { contagem.textContent = relato.value.length; }
+  relato.addEventListener('input', contar);
+
+  // Botões de exemplo: preenchem os sensores ou o relato para a demonstração.
+  document.querySelectorAll('.chip').forEach(function (botao) {
+    botao.addEventListener('click', function () {
+      if (botao.dataset.valores) {
+        var valores = JSON.parse(botao.dataset.valores);
+        Object.keys(valores).forEach(function (campo) {
+          if (form.elements[campo]) form.elements[campo].value = valores[campo];
+        });
+      } else if (botao.dataset.relato) {
+        relato.value = botao.dataset.relato;
+        contar();
+      }
+      atualizarTudo();
+    });
+  });
+
+  atualizarTudo();
+})();
+</script>
+</body>
+</html>

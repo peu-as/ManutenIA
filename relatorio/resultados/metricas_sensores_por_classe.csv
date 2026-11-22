@@ -1,0 +1,6 @@
+,precisao,recall,f1,exemplos_no_teste
+sem_falha,0.996,0.997,0.996,2899
+falha_potencia,0.933,1.0,0.966,28
+sobrecarga,1.0,1.0,1.0,26
+dissipacao_calor,0.97,1.0,0.985,32
+desgaste_ferramenta,0.143,0.077,0.1,13
