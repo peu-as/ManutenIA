@@ -1,0 +1,134 @@
+{% import "_planta.html" as pl %}
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if e %}{{ e.tag }} {{ e.nome }}{% else %}Equipamento não encontrado{% endif %} · ManutenIA</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topo">
+  <div class="conteudo topo-linha">
+    <a class="marca" href="/">
+      <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm9 4.6v-2.2l-2.3-.5a7 7 0 0 0-.7-1.7l1.3-2-1.6-1.6-2 1.3a7 7 0 0 0-1.7-.7L13.1 3h-2.2l-.5 2.3a7 7 0 0 0-1.7.7l-2-1.3-1.6 1.6 1.3 2a7 7 0 0 0-.7 1.7L3 10.9v2.2l2.3.5c.2.6.4 1.2.7 1.7l-1.3 2 1.6 1.6 2-1.3c.5.3 1.1.5 1.7.7l.5 2.3h2.2l.5-2.3a7 7 0 0 0 1.7-.7l2 1.3 1.6-1.6-1.3-2c.3-.5.5-1.1.7-1.7l2.3-.5Z"/></svg>
+      <span>
+        <strong>Ficha do equipamento</strong>
+        <small>Função, falhas comuns e situação da IA</small>
+      </span>
+    </a>
+    <nav><a href="/fabrica" aria-current="page">Fábrica</a><a href="/">Classificar</a><a href="/metricas">Métricas</a><a href="/docs">API</a></nav>
+  </div>
+</header>
+
+<main class="conteudo">
+  {% if not e %}
+  <div class="aviso erro" role="alert">
+    <strong>Equipamento não encontrado.</strong> Não há equipamento com a tag “{{ tag }}”.
+    <a href="/fabrica">Volte para a planta</a> e escolha na lista.
+  </div>
+  {% else %}
+  <nav class="trilha" aria-label="Você está em">
+    <a href="/fabrica">Fábrica</a><span aria-hidden="true">/</span>
+    <a href="/fabrica?setor={{ e.setor }}">{{ e.setor_nome }}</a><span aria-hidden="true">/</span>
+    <span aria-current="page">{{ e.nome }}</span>
+  </nav>
+
+  <!-- Identificação: desenho em vista de cima + plaqueta da tag -->
+  <section class="cartao equip-hero">
+    <div class="equip-prancheta">{{ pl.detalhe(e) }}</div>
+    <div class="equip-hero-texto">
+      <p class="plaqueta">{{ e.tag }}</p>
+      <h1>{{ e.nome }}</h1>
+      <p class="equip-setor">{{ e.setor_nome }}</p>
+      <p>{{ e.funcao }}</p>
+      {% if e.ia_ativa %}
+      <div class="status-ia ativa">
+        <strong>Diagnóstico por IA disponível</strong>
+        <p><a href="{{ e.url }}">Abrir o diagnóstico deste equipamento</a></p>
+      </div>
+      {% else %}
+      <div class="status-ia ativa">
+        <strong>Diagnóstico por IA disponível: sistema especialista</strong>
+        <p>O técnico informa leituras e sinais, e a IA ordena as falhas prováveis e sugere as ações.</p>
+        <p><a href="{{ e.url_diagnostico }}">Diagnosticar este equipamento</a></p>
+      </div>
+      {% endif %}
+      {% if e.nota_seguranca %}
+      <div class="aviso atencao"><strong>Segurança:</strong> {{ e.nota_seguranca }}</div>
+      {% endif %}
+    </div>
+  </section>
+
+  <div class="grade-ficha">
+    <section class="cartao">
+      <h2 class="titulo-secao"><span class="icone" aria-hidden="true">📟</span>O que observar e medir</h2>
+      <ul class="lista-medir">
+        {% for m in e.monitorar %}<li>{{ m }}</li>{% endfor %}
+      </ul>
+      {% if e.sintomas %}
+      <h3>Sinais que a IA reconhece</h3>
+      <ul class="lista-medir">
+        {% for s in e.sintomas %}<li>{{ s.nome }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+      <p class="dica">São as entradas do sistema especialista hoje e as variáveis de um futuro modelo treinado com dados.</p>
+    </section>
+    <section class="cartao">
+      <h2 class="titulo-secao"><span class="icone" aria-hidden="true">📖</span>Falhas mais comuns</h2>
+      <dl class="lista-falhas">
+        {% for f in e.falhas %}
+        <dt>{{ f.nome }}</dt>
+        <dd>{{ f.descricao }}{% if f.acoes %}<span class="evidencias">O que fazer: {{ f.acoes | join(" ") }}</span>{% endif %}</dd>
+        {% endfor %}
+      </dl>
+      <p class="dica">Lista de referência para orientar a inspeção e a coleta de dados. Confirme com o manual do fabricante.</p>
+    </section>
+  </div>
+
+  <!-- Roteiro para a interface dedicada com IA (o mesmo caminho seguido na fresadora) -->
+  <section class="cartao">
+    <h2 class="titulo-secao"><span class="icone" aria-hidden="true">🧪</span>Próximo passo: modelo treinado com dados</h2>
+    <p class="dica">Hoje este equipamento usa o sistema especialista. Com dados rotulados, ele pode ganhar um modelo treinado, como a fresadora:</p>
+    <ol class="etapas">
+      <li><span class="numero">1</span><div><strong>Coletar dados</strong><p>Leituras das grandezas acima, cada uma marcada como “sem falha” ou com o tipo de falha observado.</p></div></li>
+      <li><span class="numero">2</span><div><strong>Treinar e validar</strong><p>Comparar modelos pelo F1 macro na validação cruzada, como foi feito com a fresadora.</p></div></li>
+      <li><span class="numero">3</span><div><strong>Ligar ao painel</strong><p>O painel do equipamento na aba Fábrica passa a usar o modelo treinado junto com as regras.</p></div></li>
+    </ol>
+    <h3>Bases públicas para começar</h3>
+    {% if e.bases %}
+    <ul class="bases">
+      {% for b in e.bases %}
+      <li>
+        <strong>{% if b.url %}<a href="{{ b.url }}" target="_blank" rel="noopener">{{ b.nome }}</a>{% else %}{{ b.nome }}{% endif %}</strong>
+        <p>{{ b.descricao }}</p>
+        <p class="dica"><b>Limitação:</b> {{ b.limitacao }}</p>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="dica">Nenhuma base pública indicada para este equipamento: será preciso coletar dados próprios.</p>
+    {% endif %}
+  </section>
+
+  <section class="cartao">
+    <h2 class="titulo-secao"><span class="icone" aria-hidden="true">📍</span>Onde fica na planta</h2>
+    <div class="planta-moldura mini">
+      {{ pl.planta(planta, setores, equipamentos, diagnosticos, destaque=e.tag, id="planta-mini") }}
+    </div>
+    <p class="dica">Clique em outro equipamento para abrir a ficha dele.</p>
+  </section>
+  {% endif %}
+</main>
+
+<footer class="conteudo rodape">
+  <p>Projeto acadêmico · PPEM · DMEC/UFS · Planta fictícia para demonstração</p>
+</footer>
+
+{% if e %}
+<div class="planta-dica" id="planta-dica" role="tooltip" hidden></div>
+<script id="dados-equipamentos" type="application/json">{{ dados_js | tojson }}</script>
+<script src="/static/planta.js"></script>
+{% endif %}
+</body>
+</html>

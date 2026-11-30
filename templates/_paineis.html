@@ -1,0 +1,167 @@
+{#- Painéis de diagnóstico da aba Fábrica: um por equipamento, abaixo da planta 3D.
+    modelo()        fresadora: modelos treinados (sensores, relato ou os dois)
+    especialista()  demais equipamentos: sistema especialista (leituras, sinais e relato)
+    Os formulários são enviados por static/fabrica.js para POST /api/equipamentos/<tag>/diagnostico.
+-#}
+
+{% macro cabecalho(e) -%}
+<header class="painel-cabecalho">
+  <div class="painel-id">
+    <p class="plaqueta">{{ e.tag }}</p>
+    <div>
+      <h2 id="titulo-{{ e.tag }}">{{ e.nome }}</h2>
+      <p class="equip-setor">{{ e.setor_nome }} <span class="selo-tipo{{ ' modelo' if e.ia_ativa }}">IA: {{ e.tipo_ia | lower }}</span></p>
+    </div>
+  </div>
+  <div class="painel-links">
+    <a href="{{ e.url }}">{{ 'Tela completa da fresadora' if e.ia_ativa else 'Ficha técnica' }}</a>
+    <button type="button" class="link" data-voltar-planta>Voltar à planta</button>
+  </div>
+</header>
+<p class="painel-funcao">{{ e.funcao }}</p>
+{% if e.nota_seguranca %}<div class="aviso atencao"><strong>Segurança:</strong> {{ e.nota_seguranca }}</div>{% endif %}
+{%- endmacro %}
+
+{% macro relato(e, max_relato, exemplo) -%}
+<div class="relato-topo">
+  <p class="explica">{{ exemplo }}</p>
+  <button type="button" class="chip btn-voz-acao" data-voz>🎙️ Ditado por voz</button>
+</div>
+<textarea name="relato" rows="4" maxlength="{{ max_relato }}"
+          placeholder="Descreva o que viu, ouviu ou sentiu na máquina. Use apenas textos fictícios."></textarea>
+{%- endmacro %}
+
+{# ---------- fresadora: modelos treinados ---------- #}
+{% macro modelo(e, guia_sensores, exemplos, exemplos_relato, max_relato, modelo_ok) -%}
+<article class="painel" id="painel-{{ e.tag }}" data-tag="{{ e.tag }}" tabindex="-1" aria-labelledby="titulo-{{ e.tag }}">
+  <div class="cartao painel-cartao">
+    {{ cabecalho(e) }}
+    {% if not modelo_ok %}
+    <div class="aviso erro">Os modelos da fresadora não foram encontrados. No terminal, execute
+      <code>python -m services.salvar_modelos</code> e reinicie o servidor.</div>
+    {% endif %}
+    <form class="form-modelo" data-tag="{{ e.tag }}" novalidate>
+      <div class="painel-grade dois">
+        <fieldset class="bloco">
+          <legend><span class="numero">1</span>Leitura dos sensores</legend>
+          <div class="exemplos">
+            <span>Exemplo:</span>
+            {% for nome, leitura in exemplos.items() %}
+            <button type="button" class="chip" data-valores='{{ leitura | tojson }}'>{{ nome }}</button>
+            {% endfor %}
+          </div>
+          <fieldset class="qualidade">
+            <legend>Qualidade do produto <span class="unidade">L · M · H</span></legend>
+            <div class="segmentado">
+              {% for q, rotulo in [("L", "Baixa"), ("M", "Média"), ("H", "Alta")] %}
+              <label><input type="radio" name="qualidade" value="{{ q }}" {% if exemplos["Operação normal"].qualidade == q %}checked{% endif %}><span><b>{{ q }}</b> {{ rotulo }}</span></label>
+              {% endfor %}
+            </div>
+          </fieldset>
+          <div class="campos">
+            {% for s in guia_sensores %}
+            <div class="campo">
+              <label for="fr-{{ s.campo }}">{{ s.nome }} <span class="unidade">{{ s.unidade }}</span></label>
+              <div class="com-unidade">
+                <input id="fr-{{ s.campo }}" name="{{ s.campo }}" inputmode="decimal" autocomplete="off"
+                       value="{{ exemplos['Operação normal'][s.campo] }}" placeholder="{{ s.tipico[0] }} a {{ s.tipico[1] }}">
+                <span aria-hidden="true">{{ s.unidade }}</span>
+              </div>
+              <p class="faixa"><span>Treino: {{ s.tipico[0] }} a {{ s.tipico[1] }} {{ s.unidade }}</span></p>
+            </div>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <fieldset class="bloco">
+          <legend><span class="numero">2</span>Relato do operador</legend>
+          <div class="exemplos">
+            <span>Exemplo:</span>
+            {% for nome, texto in exemplos_relato.items() %}
+            <button type="button" class="chip" data-relato="{{ texto }}">{{ nome }}</button>
+            {% endfor %}
+          </div>
+          {{ relato(e, max_relato, "Um segundo modelo lê o texto e procura palavras ligadas a cada falha.") }}
+          <div class="mistura" aria-hidden="true"><span class="s">Sensores 60%</span><span class="r">Relato 40%</span></div>
+          <p class="dica">Na combinação, os sensores pesam mais porque esse modelo foi melhor no teste.</p>
+        </fieldset>
+      </div>
+      <div class="painel-botoes">
+        <button type="submit" class="principal" data-modo="sensores">Diagnosticar pelos sensores</button>
+        <button type="submit" class="secundario" data-modo="relato">Diagnosticar pelo relato</button>
+        <button type="submit" class="secundario" data-modo="combinado">Combinar sensores e relato</button>
+      </div>
+    </form>
+  </div>
+  <div class="painel-resultado" aria-live="polite"></div>
+  <details class="cartao painel-ficha">
+    <summary>Falhas que o modelo reconhece nesta máquina</summary>
+    <dl class="lista-falhas">
+      {% for f in e.falhas %}<dt>{{ f.nome }}</dt><dd>{{ f.descricao }}</dd>{% endfor %}
+    </dl>
+    <p class="dica">Lote em CSV, histórico e checklist de liberação ficam na <a href="{{ e.url }}">tela completa da fresadora</a>.</p>
+  </details>
+</article>
+{%- endmacro %}
+
+{# ---------- demais equipamentos: sistema especialista ---------- #}
+{% macro especialista(e, max_relato) -%}
+<article class="painel" id="painel-{{ e.tag }}" data-tag="{{ e.tag }}" tabindex="-1" aria-labelledby="titulo-{{ e.tag }}">
+  <div class="cartao painel-cartao">
+    {{ cabecalho(e) }}
+    <form class="form-especialista" data-tag="{{ e.tag }}" novalidate>
+      <div class="painel-grade">
+        <fieldset class="bloco">
+          <legend><span class="numero">1</span>Leituras</legend>
+          <p class="explica">Compare cada leitura com o normal desta máquina (placa, manual ou histórico).</p>
+          {% for v in e.variaveis %}
+          <div class="leitura" role="radiogroup" aria-label="{{ v.nome }}">
+            <span class="leitura-nome">{{ v.nome }}</span>
+            <div class="segmentado quatro">
+              {% for valor, rotulo in [("abaixo", "Abaixo"), ("normal", "Normal"), ("acima", "Acima"), ("", "Não medi")] %}
+              <label><input type="radio" name="var-{{ v.id }}" value="{{ valor }}" {% if not valor %}checked{% endif %}><span>{{ rotulo }}</span></label>
+              {% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+        </fieldset>
+        <fieldset class="bloco">
+          <legend><span class="numero">2</span>Sinais observados</legend>
+          <p class="explica">Marque o que você viu, ouviu ou sentiu.</p>
+          <div class="sinais">
+            {% for s in e.sintomas %}
+            <label class="sinal"><input type="checkbox" name="sintoma" value="{{ s.id }}"><span>{{ s.nome }}</span></label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <fieldset class="bloco">
+          <legend><span class="numero">3</span>Relato <small>(opcional)</small></legend>
+          {{ relato(e, max_relato, "A IA lê o texto e marca os sinais que reconhecer.") }}
+        </fieldset>
+      </div>
+      <div class="exemplos">
+        <span>Simular um caso:</span>
+        {% for f in e.falhas %}
+        <button type="button" class="chip" data-simular='{{ f.evidencias | list | tojson }}'>{{ f.nome }}</button>
+        {% endfor %}
+      </div>
+      <div class="painel-botoes">
+        <button type="submit" class="principal">Diagnosticar com a IA</button>
+        <button type="reset" class="secundario">Limpar</button>
+      </div>
+    </form>
+  </div>
+  <div class="painel-resultado" aria-live="polite"></div>
+  <details class="cartao painel-ficha">
+    <summary>O que a IA sabe sobre este equipamento</summary>
+    <p class="dica">Base de conhecimento inicial, qualitativa: validem com o manual do fabricante e com a equipe de manutenção.</p>
+    <dl class="lista-falhas">
+      {% for f in e.falhas %}
+      <dt>{{ f.nome }}</dt>
+      <dd>{{ f.descricao }}
+        <span class="evidencias">Evidências: {% for ev in e.evidencias(f) %}{{ ev.rotulo | lower }}{{ "; " if not loop.last }}{% endfor %}.</span>
+      </dd>
+      {% endfor %}
+    </dl>
+  </details>
+</article>
+{%- endmacro %}

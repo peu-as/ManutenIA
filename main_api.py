@@ -4,8 +4,12 @@ Páginas:
   GET  /                    formulário de sensores, campo de relato, resultado e histórico
   POST /prever/sensores     recebe o formulário e redireciona (POST/Redirect/GET)
   POST /prever/relato       idem, para o relato do operador
+  GET  /fabrica             planta 3D, lista de equipamentos e painel de diagnóstico de cada um
+  GET  /equipamentos/{tag}  ficha técnica de cada equipamento (a fresadora usa "/")
 API JSON (documentada em /docs):
   GET  /api/saude
+  GET  /api/equipamentos
+  POST /api/equipamentos/{tag}/diagnostico   modelo treinado (FR-01) ou sistema especialista
   POST /api/prever/sensores
   POST /api/prever/relato
 
@@ -28,6 +32,15 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 
+from services.equipamentos import (
+    EQUIPAMENTOS,
+    ESTADOS,
+    PLANTA,
+    SETORES,
+    buscar_equipamento,
+    equipamentos_por_setor,
+)
+from services.sistema_especialista import DadosInvalidos, diagnosticar, resumo_entrada
 from services.previsao import (
     ACOES,
     CAMPOS_SENSORES,
@@ -42,12 +55,16 @@ RAIZ = Path(__file__).resolve().parent
 PASTA_STATIC = RAIZ / "static"
 PASTA_STATIC.mkdir(exist_ok=True)
 HISTORICO = RAIZ / "historico.csv"
+# Diagnósticos do sistema especialista (equipamentos sem modelo treinado), com a tag de cada um.
+HISTORICO_EQUIPAMENTOS = RAIZ / "historico_equipamentos.csv"
 PASTA_FIGURAS = RAIZ / "relatorio" / "figuras"
 PASTA_RESULTADOS = RAIZ / "relatorio" / "resultados"
 EXEMPLO_LOTE = RAIZ / "dados" / "exemplos" / "exemplo_lote.csv"
 MAX_BYTES_LOTE = 1_000_000
 PORTA = 8000
 MAX_HISTORICO_NA_TELA = 10
+# Equipamento cuja interface dedicada é a página "/" (o classificador já existente).
+FRESADORA = buscar_equipamento("FR-01")
 
 app = FastAPI(
     title="ManutenIA",
@@ -215,6 +232,105 @@ def contagem_uso() -> list[dict]:
              "largura": round(100 * n / maximo, 1)} for c, n in contagem.items()]
 
 
+def ultimo_diagnostico() -> dict | None:
+    """Última classificação do historico.csv (ignora os lotes), para mostrar na planta."""
+    if not HISTORICO.is_file():
+        return None
+    ultimo = None
+    with HISTORICO.open(encoding="utf-8") as arquivo:
+        for linha in csv.DictReader(arquivo):
+            if linha.get("classe") and linha["classe"] != "lote":
+                ultimo = linha
+    if ultimo is None:
+        return None
+    try:
+        confianca = round(float(ultimo["confianca"]) * 100)
+    except (TypeError, ValueError):
+        confianca = None
+    return {"classe": ultimo["classe"], "nome": NOMES_LEGIVEIS.get(ultimo["classe"], ultimo["classe"]),
+            "confianca": confianca, "quando": formatar_data(ultimo.get("data_hora"))}
+
+
+def formatar_data(texto: str | None) -> str:
+    try:
+        return datetime.fromisoformat(texto).strftime("%d/%m/%Y %H:%M")
+    except (TypeError, ValueError):
+        return texto or ""
+
+
+def registrar_diagnostico_equipamento(tag: str, entrada: str, diagnostico: dict) -> None:
+    """Acrescenta uma linha ao historico_equipamentos.csv (somente dados de teste/fictícios)."""
+    novo = not HISTORICO_EQUIPAMENTOS.is_file()
+    principal = diagnostico["hipoteses"][0] if diagnostico["hipoteses"] else None
+    with HISTORICO_EQUIPAMENTOS.open("a", newline="", encoding="utf-8") as arquivo:
+        escritor = csv.writer(arquivo)
+        if novo:
+            escritor.writerow(["data_hora", "equipamento", "origem", "entrada", "resultado", "aderencia"])
+        escritor.writerow([datetime.now().isoformat(timespec="seconds"), tag, "especialista", entrada,
+                           principal["id"] if principal else "sem_indicios",
+                           principal["aderencia"] if principal else ""])
+
+
+def situacao_equipamentos() -> dict[str, dict]:
+    """Último diagnóstico de cada equipamento, para a planta 3D e a lista.
+
+    Fresadora: historico.csv (modelo treinado). Demais: historico_equipamentos.csv.
+    """
+    situacao = {}
+    ultimo = ultimo_diagnostico()
+    if FRESADORA and ultimo:
+        texto = ultimo["nome"] + (f" ({ultimo['confianca']}%)" if ultimo["confianca"] is not None else "")
+        situacao[FRESADORA.tag] = {"estado": "ok" if ultimo["classe"] == "sem_falha" else "alerta",
+                                   "classe": ultimo["classe"], "texto": texto, "quando": ultimo["quando"]}
+    if HISTORICO_EQUIPAMENTOS.is_file():
+        with HISTORICO_EQUIPAMENTOS.open(encoding="utf-8") as arquivo:
+            for linha in csv.DictReader(arquivo):
+                e = buscar_equipamento(linha.get("equipamento") or "")
+                if e is None or e.ia_ativa:
+                    continue
+                falha = next((f for f in e.falhas if f.id == linha.get("resultado")), None)
+                situacao[e.tag] = {"estado": "alerta" if falha else "ok", "classe": "",
+                                   "texto": falha.nome if falha else "Sem indícios de falha",
+                                   "quando": formatar_data(linha.get("data_hora"))}
+    return situacao
+
+
+def limpar_json(valor):
+    """Converte números do NumPy (vindos do modelo) em tipos que o JSON aceita."""
+    if isinstance(valor, dict):
+        return {str(k): limpar_json(v) for k, v in valor.items()}
+    if isinstance(valor, (list, tuple)):
+        return [limpar_json(v) for v in valor]
+    if hasattr(valor, "item") and not isinstance(valor, (str, bytes)):
+        return valor.item()
+    return valor
+
+
+def contexto_planta(destaque: str | None = None) -> dict:
+    """Dados comuns às páginas que desenham a planta (aba Fábrica e ficha do equipamento)."""
+    # O historico.csv ainda não tem coluna de equipamento: hoje todas as classificações
+    # são da fresadora. Quando outros equipamentos tiverem IA, inclua a tag no histórico.
+    ultimo = ultimo_diagnostico()
+    diagnosticos = {FRESADORA.tag: ultimo} if FRESADORA and ultimo else {}
+    situacao = situacao_equipamentos()
+    dados_js = {
+        e.tag: {"tag": e.tag, "nome": e.nome, "tipo": e.tipo, "setor": e.setor, "setor_nome": e.setor_nome,
+                "ia": e.ia_ativa, "tipo_ia": e.tipo_ia, "url": e.url,
+                "x": e.x, "y": e.y, "largura": e.largura, "altura": e.altura,
+                "ultimo": diagnosticos.get(e.tag), "situacao": situacao.get(e.tag)}
+        for e in EQUIPAMENTOS
+    }
+    cena_js = {
+        "planta": PLANTA,
+        "setores": [{"id": s.id, "nome": s.nome, "x": s.x, "y": s.y, "largura": s.largura,
+                     "altura": s.altura, "sala": s.sala} for s in SETORES],
+        "equipamentos": list(dados_js.values()),
+    }
+    return {"planta": PLANTA, "setores": SETORES, "equipamentos": EQUIPAMENTOS,
+            "diagnosticos": diagnosticos, "situacao": situacao, "dados_js": dados_js,
+            "cena_js": cena_js, "destaque": destaque}
+
+
 def resumo_leitura(leitura: dict) -> str:
     return (f"{leitura['qualidade']} | ar {leitura['temp_ar_k']:g} K | proc {leitura['temp_processo_k']:g} K | "
             f"{leitura['rotacao_rpm']:g} rpm | {leitura['torque_nm']:g} N·m | {leitura['desgaste_min']:g} min")
@@ -256,6 +372,7 @@ async def pagina_inicial(request: Request):
         "historico": ler_historico(),
         "endereco_rede": request.app.state.endereco_rede,
         "max_relato": TAMANHO_MAXIMO_RELATO,
+        "equipamento": FRESADORA,  # trilha "Fábrica / Usinagem / Fresadora CNC"
     }
     resposta = templates.TemplateResponse(request=request, name="index.html", context=contexto)
     resposta.set_cookie("sessao", sessao, httponly=True, samesite="lax")
@@ -284,6 +401,16 @@ class FormularioPrevisao:
         self.relato = relato[: TAMANHO_MAXIMO_RELATO * 2]
 
 
+def executar_modelo(ia: ManutenIA, origem: str, valores: dict, relato: str) -> tuple[dict, str]:
+    """Roda o modelo treinado da fresadora; devolve (resultado, resumo da entrada para o histórico)."""
+    if origem == "sensores":
+        return ia.prever_sensores(valores), resumo_leitura(ia.validar_sensores(valores))
+    if origem == "relato":
+        return ia.prever_relato(relato), relato.strip()[:120]
+    resultado = ia.prever_combinado(valores, relato)
+    return resultado, resumo_leitura(ia.validar_sensores(valores)) + " + " + relato.strip()[:80]
+
+
 def processar_formulario(request: Request, formulario: FormularioPrevisao, origem: str) -> RedirectResponse:
     sessao = obter_sessao(request)
     tela = {"valores": formulario.valores, "relato": formulario.relato, "origem": origem}
@@ -292,16 +419,7 @@ def processar_formulario(request: Request, formulario: FormularioPrevisao, orige
         tela["erro"] = "Modelos não carregados. Execute: python -m services.salvar_modelos"
     else:
         try:
-            if origem == "sensores":
-                resultado = ia.prever_sensores(formulario.valores)
-                entrada = resumo_leitura(ia.validar_sensores(formulario.valores))
-            elif origem == "relato":
-                resultado = ia.prever_relato(formulario.relato)
-                entrada = formulario.relato.strip()[:120]
-            else:
-                resultado = ia.prever_combinado(formulario.valores, formulario.relato)
-                entrada = (resumo_leitura(ia.validar_sensores(formulario.valores))
-                           + " + " + formulario.relato.strip()[:80])
+            resultado, entrada = executar_modelo(ia, origem, formulario.valores, formulario.relato)
             tela["resultado"] = resultado
             registrar_historico(origem, entrada, resultado)
         except EntradaInvalida as erro:
@@ -375,6 +493,37 @@ async def pagina_metricas(request: Request):
     return templates.TemplateResponse(request=request, name="metricas.html", context=contexto)
 
 
+@app.get("/fabrica", response_class=HTMLResponse)
+async def pagina_fabrica(request: Request):
+    """Planta 3D + lista lado a lado; embaixo, o painel de diagnóstico do equipamento escolhido."""
+    contexto = contexto_planta()
+    contexto.update({
+        "grupos": equipamentos_por_setor(),
+        "estados": ESTADOS,
+        "guia_sensores": GUIA_SENSORES,
+        "exemplos": EXEMPLOS,
+        "exemplos_relato": EXEMPLOS_RELATO,
+        "max_relato": TAMANHO_MAXIMO_RELATO,
+        "modelo_ok": request.app.state.ia is not None,
+        "nomes": NOMES_LEGIVEIS,
+    })
+    return templates.TemplateResponse(request=request, name="fabrica.html", context=contexto)
+
+
+@app.get("/equipamentos/{tag}", response_class=HTMLResponse)
+async def pagina_equipamento(request: Request, tag: str):
+    """Página dedicada do equipamento. Se ele já tem interface própria (fresadora), redireciona."""
+    equipamento = buscar_equipamento(tag)
+    if equipamento is None:
+        return templates.TemplateResponse(request=request, name="equipamento.html",
+                                          context={"e": None, "tag": tag}, status_code=404)
+    if equipamento.rota:
+        return RedirectResponse(url=equipamento.rota, status_code=303)
+    contexto = contexto_planta(destaque=equipamento.tag)
+    contexto["e"] = equipamento
+    return templates.TemplateResponse(request=request, name="equipamento.html", context=contexto)
+
+
 # Abrir /prever/... pelo endereço (GET) não deve dar erro 405: volta para o início.
 @app.get("/prever/sensores")
 @app.get("/prever/relato")
@@ -412,6 +561,54 @@ class Previsao(BaseModel):
 async def saude(request: Request):
     """Saúde do SERVIDOR: diz se está no ar e se os modelos foram carregados."""
     return {"status": "ok", "modelos_carregados": request.app.state.ia is not None}
+
+
+@app.get("/api/equipamentos")
+async def api_equipamentos():
+    """Cadastro da planta: tag, setor, o que monitorar, falhas típicas, status da IA e página dedicada."""
+    return [e.como_dict() for e in EQUIPAMENTOS]
+
+
+class PedidoDiagnostico(BaseModel):
+    """FR-01 (modelo treinado): modo, valores e relato. Demais (sistema especialista):
+    variaveis, sintomas, sintomas_ausentes e relato."""
+    modo: str = Field("sensores", description="FR-01: sensores, relato ou combinado")
+    valores: dict[str, str | float] = Field(default_factory=dict, description="FR-01: leituras dos sensores",
+                                            examples=[EXEMPLOS["Operação normal"]])
+    variaveis: dict[str, str] = Field(default_factory=dict, examples=[{"pressao_succao": "abaixo"}],
+                                      description="Demais: id da leitura -> abaixo, normal ou acima")
+    sintomas: list[str] = Field(default_factory=list, examples=[["ruido_cascalho"]],
+                                description="Demais: ids dos sinais observados")
+    sintomas_ausentes: list[str] = Field(default_factory=list, description="Demais: sinais conferidos e ausentes")
+    relato: str = Field("", max_length=TAMANHO_MAXIMO_RELATO * 2)
+
+
+@app.post("/api/equipamentos/{tag}/diagnostico")
+async def api_diagnostico(tag: str, pedido: PedidoDiagnostico, request: Request):
+    """Diagnóstico de um equipamento: modelo treinado (FR-01) ou sistema especialista (demais)."""
+    equipamento = buscar_equipamento(tag)
+    if equipamento is None:
+        raise HTTPException(404, "Equipamento não encontrado.")
+    if equipamento.ia_ativa:
+        ia = exigir_ia(request)
+        if pedido.modo not in ("sensores", "relato", "combinado"):
+            raise HTTPException(422, "Modo inválido: use sensores, relato ou combinado.")
+        try:
+            resultado, entrada = executar_modelo(ia, pedido.modo, pedido.valores, pedido.relato)
+        except EntradaInvalida as erro:
+            raise HTTPException(422, str(erro)) from None
+        registrar_historico(pedido.modo, entrada, resultado)
+        return {"tipo": "modelo", "equipamento": equipamento.tag, "modo": pedido.modo,
+                "resultado": limpar_json(resultado)}
+    try:
+        diagnostico = diagnosticar(equipamento, pedido.variaveis, pedido.sintomas,
+                                   pedido.sintomas_ausentes, pedido.relato)
+    except DadosInvalidos as erro:
+        raise HTTPException(422, str(erro)) from None
+    registrar_diagnostico_equipamento(equipamento.tag,
+                                      resumo_entrada(pedido.variaveis, pedido.sintomas, pedido.relato),
+                                      diagnostico)
+    return diagnostico
 
 
 @app.post("/api/prever/sensores", response_model=Previsao)

@@ -16,17 +16,38 @@
         <small>Diagnóstico de falhas em fresadora com inteligência artificial</small>
       </span>
     </a>
-    <nav><a href="/" aria-current="page">Classificar</a><a href="/metricas">Métricas</a><a href="/docs">API</a></nav>
+    <nav><a href="/fabrica">Fábrica</a><a href="/" aria-current="page">Classificar</a><a href="/metricas">Métricas</a><a href="/docs">API</a></nav>
   </div>
 </header>
 
 <main class="conteudo">
+  {% if equipamento %}
+  <!-- Esta página é a interface dedicada da fresadora dentro da planta (aba Fábrica) -->
+  <nav class="trilha" aria-label="Você está em">
+    <a href="/fabrica">Fábrica</a><span aria-hidden="true">/</span>
+    <a href="/fabrica?setor={{ equipamento.setor }}">{{ equipamento.setor_nome }}</a><span aria-hidden="true">/</span>
+    <span aria-current="page">{{ equipamento.nome }} ({{ equipamento.tag }})</span>
+  </nav>
+  {% endif %}
+
   {% if not modelo_ok %}
   <div class="aviso erro">
     Os modelos não foram encontrados. No terminal, execute
     <code>python -m services.salvar_modelos</code> e reinicie o servidor.
   </div>
   {% endif %}
+
+  <!-- Banner de Status Operacional da Fresadora (Simulação de Chão de Fábrica) -->
+  <div id="banner-status-maquina" class="status-maquina {% if resultado and resultado.classe != 'sem_falha' %}bloqueada{% else %}liberada{% endif %}">
+    <span class="status-led"></span>
+    <span id="texto-status-maquina">
+      {% if resultado and resultado.classe != 'sem_falha' %}
+        MÁQUINA BLOQUEADA PARA MANUTENÇÃO — Conclua o protocolo abaixo para liberar
+      {% else %}
+        STATUS DO EQUIPAMENTO: LIBERADO PARA OPERAÇÃO
+      {% endif %}
+    </span>
+  </div>
 
   <!-- Como funciona: três passos para quem abre o app pela primeira vez -->
   <ol class="passos" aria-label="Como funciona">
@@ -36,7 +57,7 @@
   </ol>
 
   <!-- Um único formulário: cada botão envia para uma rota diferente (formaction). -->
-  <form method="post" action="/prever/sensores" id="form-principal">
+  <form method="post" action="/prever/sensores" id="form-principal" data-normal='{{ exemplos["Operação normal"] | tojson }}'>
     <div class="grade">
       <section class="cartao">
         <h2 class="titulo-secao"><span class="icone" aria-hidden="true">📟</span>Leitura dos sensores</h2>
@@ -96,7 +117,14 @@
           <button type="button" class="chip" data-relato="{{ texto }}">{{ nome }}</button>
           {% endfor %}
         </div>
-        <label for="relato">Descreva o problema observado</label>
+        
+        <div class="bloco-relato-topo">
+          <label for="relato" class="rotulo-relato">Descreva o problema observado</label>
+          <button type="button" onclick="ativarReconhecimentoVoz()" id="btn-voz" class="chip btn-voz-acao">
+              🎙️ Ditado por Voz
+          </button>
+        </div>
+
         <textarea id="relato" name="relato" rows="6" maxlength="{{ max_relato }}"
                   placeholder="Ex.: o motor desarmou quando aumentei a rotação">{{ relato }}</textarea>
         <p class="dica contador"><span>Use apenas textos fictícios.</span><span><span id="contagem">{{ relato|length }}</span>/{{ max_relato }}</span></p>
@@ -110,7 +138,7 @@
     </div>
   </form>
 
-  <!-- Resultado -->
+  <!-- Resultado com Semáforo de Criticidade e Checklist -->
   <section id="resultado">
     {% if erro %}
     <div class="aviso erro" role="alert"><strong>Não foi possível classificar.</strong> {{ erro }}</div>
@@ -118,14 +146,24 @@
     {% set guia = guia_falhas | selectattr('classe', 'equalto', resultado.classe) | first %}
     {% set pct = (resultado.confianca * 100) | round | int %}
     {% if pct >= 80 %}{% set nivel = 'alta' %}{% elif pct >= 50 %}{% set nivel = 'moderada' %}{% else %}{% set nivel = 'baixa' %}{% endif %}
+    
     <div class="cartao resultado cor-{{ resultado.classe }}">
-      <p class="origem">
-        {% if origem == 'relato' %}Resultado pelo relato
-        {% elif origem == 'combinado' %}Resultado combinado: sensores + relato
-        {% else %}Resultado pelo conjunto de sensores{% endif %}
-      </p>
+      
+      <!-- Semáforo visual e origem -->
+      <div class="cabecalho-resultado-topo">
+        <div class="semaforo-grupo">
+          <span class="semaforo-ponto semaforo-{{ resultado.classe }}"></span>
+          <span class="origem texto-origem-topo">
+            {% if origem == 'relato' %}Resultado pelo relato
+            {% elif origem == 'combinado' %}Resultado combinado: sensores + relato
+            {% else %}Resultado pelo conjunto de sensores{% endif %}
+          </span>
+        </div>
+        <span class="nivel nivel-{{ nivel }} rotulo-confianca-topo">Confiança: {{ pct }}%</span>
+      </div>
+
       <div class="diagnostico">
-        <div class="medidor" style="--p: {{ pct }}" role="img" aria-label="Confiança de {{ pct }}%">
+        <div class="medidor" data-pct="{{ pct }}" role="img" aria-label="Confiança de {{ pct }}%">
           <div><strong>{{ pct }}%</strong><span>confiança</span></div>
         </div>
         <div class="diagnostico-texto">
@@ -149,14 +187,37 @@
       </div>
       {% endif %}
 
-      <div class="acao"><span aria-hidden="true">🔧</span><div><strong>Ação sugerida</strong><p>{{ resultado.acao_sugerida }}</p></div></div>
+      <!-- Checklist interativo para o técnico -->
+      <div class="acao acao-checklist-bloco">
+        <div class="acao-cabecalho-interno">
+          <span aria-hidden="true" class="icone-chave-ajuste">🔧</span>
+          <div>
+            <strong>Ação sugerida (Protocolo de Manutenção)</strong>
+            <p class="margem-topo-acao">{{ resultado.acao_sugerida }}</p>
+          </div>
+        </div>
+        
+        <div class="checklist-caixa-interna">
+          <p class="checklist-titulo">📋 Checklist de execução no equipamento:</p>
+          <ul class="checklist-lista">
+            <li><label><input type="checkbox" class="checklist-input"> Isolar o painel de comando e garantir parada de segurança.</label></li>
+            <li><label><input type="checkbox" class="checklist-input"> Executar intervenção: {{ resultado.acao_sugerida }}</label></li>
+            <li><label><input type="checkbox" class="checklist-input"> Registrar ocorrência e liberar máquina no sistema.</label></li>
+          </ul>
+
+          <button type="button" id="btn-liberar-maquina" class="btn-liberar" disabled onclick="liberarEquipamento()">
+            🔒 Marque todos os itens acima para liberar o equipamento
+          </button>
+        </div>
+      </div>
 
       <h3>Chance de cada opção, segundo o modelo</h3>
       <ul class="barras">
         {% for classe, p in resultado.probabilidades.items() | sort(attribute='1', reverse=True) %}
         <li class="cor-{{ classe }} {{ 'destaque' if classe == resultado.classe }}">
           <span class="rotulo"><i class="bolinha"></i>{{ nomes.get(classe, classe) }}</span>
-          <span class="trilho"><span class="barra" style="width: {{ '%.1f' % (p * 100) }}%"></span></span>
+          <!-- Barra sem atributos customizados que gerem erro no editor do VS Code -->
+          <span class="trilho"><span class="barra"></span></span>
           <span class="valor">{{ '%.0f' % (p * 100) }}%</span>
         </li>
         {% endfor %}
@@ -235,6 +296,24 @@
 (function () {
   var form = document.getElementById('form-principal');
 
+  // Atribui dinamicamente a propriedade --p do medidor via JS
+  var medidorEl = document.querySelector('.medidor');
+  if (medidorEl && medidorEl.dataset.pct) {
+    medidorEl.style.setProperty('--p', medidorEl.dataset.pct);
+  }
+
+  // Preenche dinamicamente a largura das barras de probabilidade pelas tags .valor correspondentes
+  document.querySelectorAll('.barras li').forEach(function(li) {
+    var valEl = li.querySelector('.valor');
+    var barraEl = li.querySelector('.barra');
+    if (valEl && barraEl) {
+      var textoVal = valEl.textContent.trim(); // ex: "46%"
+      if (textoVal) {
+        barraEl.style.width = textoVal;
+      }
+    }
+  });
+
   function numero(campo) {
     var el = form.elements[campo];
     if (!el) return NaN;
@@ -310,6 +389,103 @@
 
   atualizarTudo();
 })();
+
+// Função para Ditado por Voz nativo do navegador (útil no celular/tablet)
+function ativarReconhecimentoVoz() {
+    var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+        alert("Seu navegador não suporta reconhecimento de voz direto. Use o Chrome ou Edge.");
+        return;
+    }
+    var recognition = new SpeechRecognition();
+    recognition.lang = 'pt-BR';
+    var btnVoz = document.getElementById('btn-voz');
+    var campoRelato = document.getElementById('relato');
+    
+    btnVoz.innerText = "Ouvindo...";
+    btnVoz.style.background = "rgba(239, 68, 68, 0.3)";
+
+    recognition.onresult = function(event) {
+        campoRelato.value = event.results[0][0].transcript;
+        btnVoz.innerText = "🎙️ Ditado por Voz";
+        btnVoz.style.background = "rgba(37, 99, 235, 0.2)";
+        document.getElementById('contagem').textContent = campoRelato.value.length;
+    };
+
+    recognition.onerror = function() {
+        btnVoz.innerText = "🎙️ Ditado por Voz";
+        btnVoz.style.background = "rgba(37, 99, 235, 0.2)";
+    };
+
+    recognition.start();
+}
+
+// Controle do Checklist e Simulação de Liberação do Equipamento
+(function () {
+  var checkboxes = document.querySelectorAll('.checklist-input');
+  var btnLiberar = document.getElementById('btn-liberar-maquina');
+
+  if (checkboxes.length > 0 && btnLiberar) {
+    checkboxes.forEach(function (cb) {
+      cb.addEventListener('change', function () {
+        var todosMarcados = Array.from(checkboxes).every(function (item) {
+          return item.checked;
+        });
+
+        btnLiberar.disabled = !todosMarcados;
+        if (todosMarcados) {
+          btnLiberar.textContent = '✅ Confirmar Solução e Liberar Equipamento';
+          btnLiberar.classList.add('pronto');
+        } else {
+          btnLiberar.textContent = '🔒 Marque todos os itens acima para liberar o equipamento';
+          btnLiberar.classList.remove('pronto');
+        }
+      });
+    });
+  }
+})();
+
+function liberarEquipamento() {
+  var agora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+  // 1. Atualiza o banner superior simulando a liberação no sistema da fábrica
+  var banner = document.getElementById('banner-status-maquina');
+  var textoStatus = document.getElementById('texto-status-maquina');
+  if (banner && textoStatus) {
+    banner.classList.remove('bloqueada');
+    banner.classList.add('liberada');
+    textoStatus.textContent = 'EQUIPAMENTO LIBERADO PARA OPERAÇÃO (Protocolo concluído às ' + agora + ')';
+  }
+
+  // 2. Oculta o cartão de diagnóstico resolvido e reseta o formulário para os valores padrão
+  var secaoResultado = document.getElementById('resultado');
+  if (secaoResultado) {
+    secaoResultado.innerHTML =
+      '<div class="aviso-liberacao" role="status">' +
+      '<strong>✅ Manutenção concluída às ' + agora + '.</strong> ' +
+      'O equipamento foi liberado no sistema e está pronto para nova análise.' +
+      '</div>';
+  }
+
+  // Volta o formulário para a leitura de "Operação normal" (a mesma do botão de exemplo)
+  // e limpa o relato. form.reset() sozinho voltaria aos valores da última análise.
+  var form = document.getElementById('form-principal');
+  if (form) {
+    form.reset();
+    var normal = JSON.parse(form.dataset.normal || '{}');
+    Object.keys(normal).forEach(function (campo) {
+      if (form.elements[campo]) form.elements[campo].value = normal[campo];
+    });
+    if (form.elements['relato']) {
+      form.elements['relato'].value = '';
+      form.elements['relato'].dispatchEvent(new Event('input'));
+    }
+    form.dispatchEvent(new Event('input'));
+  }
+
+  // 3. Volta suavemente para o topo (tela inicial)
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
 </script>
 </body>
 </html>

@@ -17,3 +17,4 @@ historico.csv
 *.log
 static/qrcode.png
 main_api_backup.py
+historico_equipamentos.csv

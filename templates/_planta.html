@@ -1,0 +1,248 @@
+{#- Desenhos da planta da fábrica (SVG puro, sem bibliotecas: funciona offline).
+
+    Cada tipo de máquina é desenhado em VISTA DE CIMA, em coordenadas próprias
+    (0,0 = canto superior esquerdo) e no tamanho definido em services/equipamentos.py (TIPOS).
+    Classes do desenho (cores em static/style.css, com modo escuro):
+      m-corpo (estrutura principal)  m-peca (partes)  m-metal (aço)  m-linha (detalhe fino)
+      m-tela (painel CNC)  m-acento (ferramenta, gancho, protetor)  m-lamina  m-caixa  m-barra
+    Uso:  {% import "_planta.html" as pl %}  →  pl.planta(...), pl.icone(e), pl.detalhe(e)
+-#}
+
+{% macro d_fresadora() -%}
+<rect class="m-corpo" x="0" y="0" width="130" height="100" rx="8"/>
+<rect class="m-peca" x="36" y="6" width="58" height="24" rx="3"/>
+<rect class="m-peca" x="8" y="46" width="114" height="32" rx="2"/>
+<path class="m-linha" d="M12 54H118M12 62H118M12 70H118"/>
+<rect class="m-metal" x="42" y="52" width="46" height="20" rx="1.5"/>
+<rect class="m-peca" x="54" y="18" width="22" height="46" rx="4"/>
+<circle class="m-metal" cx="65" cy="58" r="8.5"/>
+<circle class="m-acento" cx="65" cy="58" r="3.5"/>
+<rect class="m-peca" x="104" y="8" width="20" height="30" rx="2"/>
+<rect class="m-tela" x="107" y="11" width="14" height="13" rx="1"/>
+<path class="m-linha" d="M8 88H122"/>
+{%- endmacro %}
+
+{% macro d_torno() -%}
+<rect class="m-corpo" x="0" y="0" width="170" height="80" rx="8"/>
+<rect class="m-peca" x="44" y="22" width="120" height="28" rx="2"/>
+<path class="m-linha" d="M46 28H162M46 44H162"/>
+<rect class="m-peca" x="8" y="10" width="36" height="54" rx="3"/>
+<rect class="m-metal" x="44" y="19" width="9" height="34" rx="2"/>
+<rect class="m-metal" x="53" y="32" width="50" height="8" rx="2"/>
+<rect class="m-peca" x="134" y="24" width="26" height="24" rx="3"/>
+<rect class="m-metal" x="122" y="33" width="12" height="6" rx="1"/>
+<rect class="m-peca" x="80" y="48" width="38" height="22" rx="2"/>
+<polygon class="m-metal" points="107,52 103,58.9 95,58.9 91,52 95,45.1 103,45.1"/>
+<path class="m-acento" d="M96.5 45L99 40.5L101.5 45Z"/>
+<rect class="m-peca" x="148" y="56" width="16" height="18" rx="2"/>
+<rect class="m-tela" x="151" y="59" width="10" height="8" rx="1"/>
+{%- endmacro %}
+
+{% macro d_retificadora() -%}
+<rect class="m-corpo" x="0" y="0" width="110" height="80" rx="8"/>
+<rect class="m-peca" x="34" y="5" width="42" height="20" rx="3"/>
+<rect class="m-peca" x="6" y="32" width="98" height="34" rx="2"/>
+<rect class="m-metal" x="18" y="36" width="74" height="26" rx="1"/>
+<path class="m-linha" d="{% for x in range(24, 90, 6) %}M{{ x }} 36V62{% endfor %}"/>
+<rect class="m-peca" x="45" y="14" width="20" height="28" rx="3"/>
+<rect class="m-peca" x="40" y="38" width="30" height="12" rx="5"/>
+<rect class="m-acento" x="44" y="41" width="22" height="6" rx="2"/>
+<circle class="m-peca" cx="97" cy="72" r="5"/>
+{%- endmacro %}
+
+{% macro d_furadeira() -%}
+<rect class="m-corpo" x="0" y="0" width="80" height="80" rx="8"/>
+<rect class="m-peca" x="12" y="34" width="56" height="40" rx="4"/>
+<circle class="m-metal" cx="40" cy="50" r="17"/>
+<path class="m-linha" d="M26 50H54M40 36V64"/>
+<rect class="m-peca" x="26" y="6" width="28" height="34" rx="6"/>
+<circle class="m-peca" cx="40" cy="13" r="6"/>
+<circle class="m-acento" cx="40" cy="34" r="3.5"/>
+<path class="m-linha" d="M57 24L69 18M57 24L69 30M57 24V12"/>
+<circle class="m-metal" cx="57" cy="24" r="2.5"/>
+{%- endmacro %}
+
+{% macro d_serra_fita() -%}
+<rect class="m-corpo" x="0" y="0" width="200" height="64" rx="8"/>
+<rect class="m-peca" x="6" y="20" width="96" height="24" rx="2"/>
+<path class="m-linha" d="{% for x in range(14, 100, 10) %}M{{ x }} 21V43{% endfor %}"/>
+<rect class="m-metal" x="6" y="28" width="124" height="8" rx="1"/>
+<rect class="m-peca" x="102" y="15" width="10" height="12" rx="1"/>
+<rect class="m-peca" x="102" y="37" width="10" height="12" rx="1"/>
+<rect class="m-peca" x="114" y="4" width="36" height="56" rx="9"/>
+<circle class="m-linha" cx="132" cy="16" r="9"/>
+<circle class="m-linha" cx="132" cy="48" r="9"/>
+<path class="m-lamina" d="M132 7V57"/>
+<rect class="m-peca" x="152" y="38" width="42" height="18" rx="2"/>
+<rect class="m-peca" x="168" y="8" width="24" height="22" rx="2"/>
+<rect class="m-tela" x="172" y="12" width="11" height="8" rx="1"/>
+{%- endmacro %}
+
+{% macro d_prensa() -%}
+<rect class="m-corpo" x="0" y="0" width="110" height="100" rx="8"/>
+<rect class="m-peca" x="8" y="10" width="78" height="80" rx="4"/>
+<circle class="m-metal" cx="20" cy="22" r="6"/>
+<circle class="m-metal" cx="74" cy="22" r="6"/>
+<circle class="m-metal" cx="20" cy="78" r="6"/>
+<circle class="m-metal" cx="74" cy="78" r="6"/>
+<circle class="m-peca" cx="47" cy="50" r="18"/>
+<circle class="m-metal" cx="47" cy="50" r="9"/>
+<rect class="m-peca" x="91" y="12" width="14" height="42" rx="2"/>
+<circle class="m-peca" cx="98" cy="72" r="7"/>
+<path class="m-linha" d="M86 30H91M86 66H91"/>
+{%- endmacro %}
+
+{% macro d_ponte_rolante() -%}
+<rect class="m-peca" x="1" y="0" width="38" height="14" rx="3"/>
+<rect class="m-peca" x="1" y="284" width="38" height="14" rx="3"/>
+<rect class="m-corpo" x="10" y="8" width="20" height="282" rx="2"/>
+<path class="m-linha" d="M20 16V127M20 171V282"/>
+<rect class="m-peca" x="3" y="127" width="34" height="44" rx="4"/>
+<rect class="m-acento" x="13" y="142" width="14" height="14" rx="3"/>
+<circle class="m-metal" cx="20" cy="149" r="3"/>
+{%- endmacro %}
+
+{% macro d_compressor() -%}
+<rect class="m-corpo" x="2" y="4" width="92" height="72" rx="6"/>
+<path class="m-linha" d="M10 14V66M16 14V66M22 14V66M28 14V66"/>
+<circle class="m-metal" cx="62" cy="40" r="22"/>
+<path class="m-linha" d="M62 20V60M42 40H82M47.9 25.9L76.1 54.1M47.9 54.1L76.1 25.9"/>
+<circle class="m-peca" cx="62" cy="40" r="5"/>
+<rect class="m-metal" x="94" y="36" width="12" height="8"/>
+<circle class="m-peca" cx="126" cy="40" r="21"/>
+<circle class="m-linha" cx="126" cy="40" r="13"/>
+<circle class="m-acento" cx="126" cy="40" r="4"/>
+{%- endmacro %}
+
+{% macro d_bomba() -%}
+<rect class="m-peca" x="0" y="10" width="130" height="42" rx="4"/>
+<rect class="m-corpo" x="8" y="15" width="56" height="32" rx="6"/>
+<path class="m-linha" d="M16 16V46M22 16V46M28 16V46M34 16V46M40 16V46M46 16V46M52 16V46"/>
+<rect class="m-peca" x="3" y="19" width="8" height="24" rx="3"/>
+<rect class="m-acento" x="64" y="23" width="12" height="16" rx="2"/>
+<rect class="m-metal" x="88" y="0" width="12" height="17" rx="1"/>
+<circle class="m-corpo" cx="94" cy="31" r="15"/>
+<circle class="m-linha" cx="94" cy="31" r="6"/>
+<rect class="m-metal" x="109" y="25" width="19" height="12" rx="1"/>
+{%- endmacro %}
+
+{% macro d_esteira() -%}
+<rect class="m-peca" x="0" y="6" width="330" height="36" rx="4"/>
+<rect class="m-corpo" x="6" y="10" width="318" height="28" rx="3"/>
+<path class="m-linha" d="{% for x in range(18, 322, 12) %}M{{ x }} 10V38{% endfor %}"/>
+<rect class="m-metal" x="0" y="8" width="8" height="32" rx="3"/>
+<rect class="m-metal" x="322" y="8" width="8" height="32" rx="3"/>
+<rect class="m-peca" x="298" y="40" width="28" height="10" rx="2"/>
+<rect class="m-caixa" x="46" y="14" width="22" height="20" rx="1"/>
+<rect class="m-caixa" x="132" y="15" width="18" height="18" rx="1"/>
+<rect class="m-caixa" x="236" y="14" width="24" height="20" rx="1"/>
+{%- endmacro %}
+
+{# Escolhe o desenho pelo tipo do equipamento. #}
+{% macro desenho(tipo) -%}
+{%- if tipo == "fresadora" %}{{ d_fresadora() }}
+{%- elif tipo == "torno" %}{{ d_torno() }}
+{%- elif tipo == "retificadora" %}{{ d_retificadora() }}
+{%- elif tipo == "furadeira" %}{{ d_furadeira() }}
+{%- elif tipo == "serra_fita" %}{{ d_serra_fita() }}
+{%- elif tipo == "prensa" %}{{ d_prensa() }}
+{%- elif tipo == "ponte_rolante" %}{{ d_ponte_rolante() }}
+{%- elif tipo == "compressor" %}{{ d_compressor() }}
+{%- elif tipo == "bomba" %}{{ d_bomba() }}
+{%- elif tipo == "esteira" %}{{ d_esteira() }}
+{%- endif %}
+{%- endmacro %}
+
+{# Ícone pequeno da lista de equipamentos. #}
+{% macro icone(e) -%}
+<svg class="equip-icone" viewBox="{{ e.icone_viewbox }}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">{{ desenho(e.tipo) }}</svg>
+{%- endmacro %}
+
+{# Desenho grande da ficha do equipamento (a ponte rolante aparece deitada). #}
+{% macro detalhe(e) -%}
+<svg class="equip-detalhe" viewBox="{{ e.detalhe_viewbox }}" role="img" aria-label="Desenho em vista de cima: {{ e.nome }}">
+  {%- if e.girar_na_ficha %}<g transform="translate(0 {{ e.largura }}) rotate(-90)">{{ desenho(e.tipo) }}</g>
+  {%- else %}{{ desenho(e.tipo) }}{% endif -%}
+</svg>
+{%- endmacro %}
+
+{# Móveis e estoques: dão contexto à planta, mas não são clicáveis. #}
+{% macro cenario() -%}
+<g class="pl-cenario">
+  <g>
+    <rect class="m-peca" x="58" y="104" width="10" height="220" rx="2"/>
+    <path class="m-linha" d="{% for y in range(114, 320, 25) %}M68 {{ y }}H94{% endfor %}"/>
+    <path class="m-barra" d="M75 108V320M81 108V320M87 108V320"/>
+    <text class="pl-mobilia" transform="translate(107 214) rotate(-90)" text-anchor="middle">Estoque de barras</text>
+  </g>
+  <g>
+    <rect class="m-peca" x="860" y="262" width="98" height="38" rx="3"/>
+    <rect class="m-metal" x="868" y="268" width="48" height="26" rx="1"/>
+    <circle class="m-corpo" cx="938" cy="281" r="8"/>
+    <text class="pl-mobilia" x="909" y="316" text-anchor="middle">Bancada de inspeção</text>
+  </g>
+  <g>
+    <rect class="m-peca" x="300" y="640" width="160" height="30" rx="3"/>
+    <rect class="m-metal" x="312" y="646" width="18" height="12" rx="1"/>
+    <text class="pl-mobilia" x="380" y="632" text-anchor="middle">Bancada</text>
+    <rect class="m-peca" x="472" y="456" width="30" height="150" rx="2"/>
+    <path class="m-linha" d="M472 486H502M472 516H502M472 546H502M472 576H502"/>
+    <text class="pl-mobilia" transform="translate(467 531) rotate(-90)" text-anchor="middle">Armário</text>
+  </g>
+  <g>
+    <rect class="m-peca" x="540" y="606" width="56" height="48" rx="2"/>
+    <rect class="m-peca" x="604" y="606" width="56" height="48" rx="2"/>
+    <rect class="m-caixa" x="546" y="612" width="22" height="18" rx="1"/>
+    <rect class="m-caixa" x="571" y="614" width="19" height="16" rx="1"/>
+    <rect class="m-caixa" x="548" y="633" width="20" height="16" rx="1"/>
+    <rect class="m-caixa" x="610" y="612" width="44" height="36" rx="1"/>
+    <text class="pl-mobilia" x="600" y="669" text-anchor="middle">Paletes</text>
+  </g>
+</g>
+{%- endmacro %}
+
+{# Planta 2D completa. "destaque" = tag a realçar (ficha); "link_painel" = cliques abrem o painel da aba
+   Fábrica (usado quando o navegador não tem WebGL e a planta 3D não aparece). #}
+{% macro planta(planta, setores, equipamentos, diagnosticos={}, destaque=None, id="planta", link_painel=false) -%}
+<svg id="{{ id }}" class="planta{{ ' com-destaque' if destaque }}" viewBox="0 0 {{ planta.largura }} {{ planta.altura }}"
+     role="group" aria-label="Planta esquemática da fábrica, sem escala">
+  <g class="pl-edificio" aria-hidden="true">
+    <rect class="pl-piso" x="40" y="40" width="940" height="640"/>
+    {% for s in setores if s.sala %}<rect class="pl-sala" x="{{ s.x }}" y="{{ s.y }}" width="{{ s.largura }}" height="{{ s.altura }}"/>{% endfor %}
+    {# Corredor de circulação com faixas amarelas de demarcação e sentido do fluxo de material #}
+    <rect class="pl-corredor" x="40" y="360" width="940" height="50"/>
+    <path class="pl-faixa" d="M46 366H974M46 404H974"/>
+    <path class="pl-seta" d="{% for x in range(190, 960, 110) %}M{{ x }} 379l6 6l-6 6{% endfor %}"/>
+    <text class="pl-nota" x="54" y="389">Recebimento</text>
+    <text class="pl-nota" x="966" y="602" text-anchor="end">Doca</text>
+    <path class="pl-limite" d="M510 46V354"/>
+    {# Trilhos da ponte rolante: tracejado = elemento elevado #}
+    <path class="pl-trilho" d="M48 58H502M48 342H502"/>
+    {{ cenario() }}
+    <path class="pl-parede" d="M40 366V40H980V505M980 585V680H40V404"/>
+    <path class="pl-divisoria" d="M40 410H222M262 410H290M330 410H510M275 410V680M510 410V680"/>
+    <path class="pl-porta" d="M262 410V450M222 410A40 40 0 0 0 262 450M290 410V450M330 410A40 40 0 0 1 290 450"/>
+    {% for x in [40, 275, 510, 745, 980] %}{% for y in [40, 360, 680] %}<rect class="pl-pilar" x="{{ x - 6 }}" y="{{ y - 6 }}" width="12" height="12"/>{% endfor %}{% endfor %}
+    <g class="pl-eixo">
+      {% for x, n in [(40, "1"), (275, "2"), (510, "3"), (745, "4"), (980, "5")] %}<path d="M{{ x }} 25V33"/><circle cx="{{ x }}" cy="16" r="9"/><text x="{{ x }}" y="16">{{ n }}</text>{% endfor %}
+      {% for y, n in [(40, "A"), (360, "B"), (680, "C")] %}<path d="M25 {{ y }}H33"/><circle cx="16" cy="{{ y }}" r="9"/><text x="16" y="{{ y }}">{{ n }}</text>{% endfor %}
+    </g>
+    {% for s in setores %}<text class="pl-zona" x="{{ s.rotulo[0] }}" y="{{ s.rotulo[1] }}">{{ s.nome | upper }}</text>{% endfor %}
+  </g>
+
+  {% for e in equipamentos %}
+  {% set d = diagnosticos.get(e.tag) %}
+  {% set r = e.posicao_rotulo %}
+  <a href="{{ '#painel-' ~ e.tag if link_painel else e.url }}" class="maquina{{ ' ia-ativa' if e.ia_ativa }}{{ ' destacada' if destaque == e.tag }}"
+     data-tag="{{ e.tag }}" data-setor="{{ e.setor }}"
+     aria-label="{{ e.tag }} {{ e.nome }}, {{ e.setor_nome }}. Diagnóstico por IA: {{ e.tipo_ia | lower }}{% if d %}. Último diagnóstico: {{ d.nome }}{% endif %}">
+    {% if e.ia_ativa %}<rect class="halo" x="{{ e.x - 8 }}" y="{{ e.y - 8 }}" width="{{ e.largura + 16 }}" height="{{ e.altura + 16 }}" rx="12"/>{% endif %}
+    <rect class="area" x="{{ e.x - 8 }}" y="{{ e.y - 8 }}" width="{{ e.largura + 16 }}" height="{{ e.altura + 16 }}" rx="12"/>
+    <g transform="translate({{ e.x }} {{ e.y }})">{{ desenho(e.tipo) }}</g>
+    <text class="pl-rotulo" x="{{ r[0] }}" y="{{ r[1] }}" text-anchor="{{ r[2] }}"><tspan class="pl-tag">{{ e.tag }}</tspan> {{ e.nome }}</text>
+    {% if e.ia_ativa %}<g class="selo-ia-svg"><rect x="{{ e.x - 14 }}" y="{{ e.y - 17 }}" width="30" height="18" rx="9"/><text x="{{ e.x + 1 }}" y="{{ e.y - 8 }}">ML</text><title>Modelo treinado (aprendizado de máquina)</title></g>{% endif %}
+    {% if d %}<circle class="led cor-{{ d.classe }}" cx="{{ e.x + e.largura + 2 }}" cy="{{ e.y - 2 }}" r="6.5"/>{% endif %}
+  </a>
+  {% endfor %}
+</svg>
+{%- endmacro %}

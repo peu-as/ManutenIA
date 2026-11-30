@@ -1,0 +1,123 @@
+{% import "_planta.html" as pl %}
+{% import "_paineis.html" as pn %}
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ManutenIA · Fábrica</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="modulepreload" href="/static/vendor/three/three-manutenia.min.js">
+</head>
+<body class="pagina-larga">
+<header class="topo">
+  <div class="conteudo topo-linha">
+    <a class="marca" href="/">
+      <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm9 4.6v-2.2l-2.3-.5a7 7 0 0 0-.7-1.7l1.3-2-1.6-1.6-2 1.3a7 7 0 0 0-1.7-.7L13.1 3h-2.2l-.5 2.3a7 7 0 0 0-1.7.7l-2-1.3-1.6 1.6 1.3 2a7 7 0 0 0-.7 1.7L3 10.9v2.2l2.3.5c.2.6.4 1.2.7 1.7l-1.3 2 1.6 1.6 2-1.3c.5.3 1.1.5 1.7.7l.5 2.3h2.2l.5-2.3a7 7 0 0 0 1.7-.7l2 1.3 1.6-1.6-1.3-2c.3-.5.5-1.1.7-1.7l2.3-.5Z"/></svg>
+      <span>
+        <strong>Planta da fábrica</strong>
+        <small>Escolha o equipamento e diagnostique o problema com a IA</small>
+      </span>
+    </a>
+    <nav><a href="/fabrica" aria-current="page">Fábrica</a><a href="/">Classificar</a><a href="/metricas">Métricas</a><a href="/docs">API</a></nav>
+  </div>
+</header>
+
+<main class="conteudo">
+  <!-- Planta 3D e lista lado a lado -->
+  <section class="fabrica-topo" aria-label="Escolha do equipamento">
+    <div class="cartao visor-cartao">
+      <div class="visor-titulo">
+        <h2 class="titulo-secao"><span class="icone" aria-hidden="true">🏭</span>Onde está o problema?</h2>
+        <p class="dica">
+          <span class="so-3d so-mouse">Arraste para girar, use a roda do mouse para aproximar e clique na máquina.</span>
+          <span class="so-3d so-toque">Arraste para girar, afaste dois dedos para aproximar e toque na máquina.</span>
+          <span class="so-2d">Clique na máquina na planta ou escolha na lista.</span>
+        </p>
+      </div>
+      <div class="visor" id="visor-3d">
+        <div class="visor-palco" role="img" aria-label="Modelo 3D interativo da fábrica. Pelo teclado, escolha o equipamento na lista ao lado."></div>
+        <div class="visor-plano-b">
+          {{ pl.planta(planta, setores, equipamentos, diagnosticos, id="planta-plano-b", link_painel=true) }}
+        </div>
+        <p class="visor-carregando" aria-hidden="true">Montando o modelo 3D…</p>
+        <div class="visor-controles">
+          <button type="button" class="chip" data-vista="geral">Vista geral</button>
+          <button type="button" class="chip" data-vista="cima">Vista de cima</button>
+        </div>
+      </div>
+      <div class="planta-legenda">
+        <span><i class="bolinha ok"></i>Último diagnóstico sem falha</span>
+        <span><i class="bolinha alerta"></i>Último diagnóstico com falha provável</span>
+        <span>Maquete esquemática, sem escala.</span>
+      </div>
+    </div>
+
+    <aside class="cartao lista-lateral" aria-labelledby="titulo-lista">
+      <div class="lista-cabecalho">
+        <h2 id="titulo-lista" class="titulo-secao">Equipamentos</h2>
+        <p class="dica" id="contagem-equip" aria-live="polite">{{ equipamentos | length }} equipamentos</p>
+      </div>
+      <div class="filtros" role="search">
+        <label class="busca" for="busca-equip">
+          <span class="sr-only">Buscar equipamento</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+          <input type="search" id="busca-equip" placeholder="Nome, tag ou sinal (ex.: vazamento)" autocomplete="off">
+        </label>
+        <div class="chips-setor" role="group" aria-label="Filtrar por setor">
+          <button type="button" class="chip" data-setor="" aria-pressed="true">Todos</button>
+          {% for s, itens in grupos %}<button type="button" class="chip" data-setor="{{ s.id }}" aria-pressed="false">{{ s.nome }}</button>{% endfor %}
+        </div>
+      </div>
+      <div class="lista-rolagem">
+        {% for s, itens in grupos %}
+        <div class="grupo-setor" data-setor="{{ s.id }}">
+          <h3>{{ s.nome }}</h3>
+          <ul class="equip-lista">
+            {% for e in itens %}
+            {% set st = situacao.get(e.tag) %}
+            <li data-tag="{{ e.tag }}" data-setor="{{ e.setor }}" data-busca="{{ e.texto_busca }}">
+              <a class="equip-linha" href="#painel-{{ e.tag }}">
+                {{ pl.icone(e) }}
+                <span class="equip-texto">
+                  <span class="equip-nome"><b>{{ e.tag }}</b>{{ e.nome }}</span>
+                  <span class="equip-status{{ ' ia' if e.ia_ativa }}">IA: {{ e.tipo_ia | lower }}</span>
+                  <span class="equip-ultimo"{% if not st %} hidden{% endif %}><i class="bolinha {{ st.estado if st }}"></i><span>{{ st.texto if st }}</span></span>
+                </span>
+              </a>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endfor %}
+        <p class="vazio" id="lista-vazia" hidden>Nenhum equipamento encontrado. Confira a tag (ex.: CP-01) ou <button type="button" class="link" id="limpar-busca">limpe a busca</button>.</p>
+      </div>
+    </aside>
+  </section>
+
+  <!-- Painel do equipamento escolhido: aparece aqui embaixo, com o menu de diagnóstico próprio -->
+  <section class="paineis" aria-label="Diagnóstico do equipamento escolhido">
+    <div class="cartao painel-vazio" id="painel-vazio">
+      <p><strong>Escolha um equipamento</strong> na planta 3D ou na lista para abrir aqui o diagnóstico com a IA.</p>
+    </div>
+    {% for e in equipamentos %}
+      {% if e.ia_ativa %}
+        {{ pn.modelo(e, guia_sensores, exemplos, exemplos_relato, max_relato, modelo_ok) }}
+      {% else %}
+        {{ pn.especialista(e, max_relato) }}
+      {% endif %}
+    {% endfor %}
+  </section>
+</main>
+
+<footer class="conteudo rodape">
+  <p>Projeto acadêmico · PPEM · DMEC/UFS · Planta fictícia para demonstração · Three.js (MIT) local</p>
+</footer>
+
+<script id="dados-cena" type="application/json">{{ cena_js | tojson }}</script>
+<script id="nomes-classes" type="application/json">{{ nomes | tojson }}</script>
+<script src="/static/fabrica.js" defer></script>
+<script type="module" src="/static/fabrica3d.js" onerror="document.getElementById('visor-3d').classList.add('sem-3d')"></script>
+<script nomodule>document.getElementById('visor-3d').classList.add('sem-3d');</script>
+</body>
+</html>
